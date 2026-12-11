@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Market Scout</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>Talent Market Scout</h1>
+      <p class="tag">Turn a hiring request into an evidence-backed market brief.</p>
+    </div>
+    <div class="badges" id="badges"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="start-card">
+    <label class="label" for="request">Hiring request</label>
+    <div class="row">
+      <input id="request" type="text" placeholder="Role, location" autocomplete="off" spellcheck="false">
+      <button id="start" class="primary">Scout</button>
+    </div>
+    <div class="chips" id="examples"></div>
+  </section>
+
+  <section class="card hidden" id="progress-card">
+    <div class="strip" id="strip"></div>
+    <p class="hint" id="status-line"></p>
+  </section>
+
+  <section class="card hidden" id="pause-card"></section>
+  <section class="hidden" id="brief"></section>
+
+  <section class="card hidden" id="samples-card">
+    <h2>Sample runs</h2>
+    <p class="hint">Recorded runs kept in the repo, openable without starting a new one.</p>
+    <div id="samples"></div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Pay figures are posted pay, not measured wages. Numbers come from live postings and are counted, not generated.</p>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

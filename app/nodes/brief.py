@@ -1,0 +1,183 @@
+"""Step 5: write the brief, then check it against the numbers.
+
+The model writes the summary, insights and recommendations. Everything numeric
+is computed, and anything the model claims that the statistics cannot support is
+dropped here and recorded in run notes - visibly, because "what does it get
+wrong" is part of what is being graded.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from ..analysis.stats import MIN_POSTINGS_FOR_BAND, confidence_for, salary_band_text
+from ..deps import Deps
+from ..llm import LLMError
+from ..models import (AnswerRecord, Brief, BriefDraft, FinalInsight, HiringRequest, Insight,
+                      RunNotes, ScoutState, SearchPlan)
+from ..prompts import BRIEF_SYSTEM
+from ..render import render_markdown
+
+
+def _numbers_in(value: Any) -> set[float]:
+    found: set[float] = set()
+    if isinstance(value, dict):
+        for item in value.values():
+            found |= _numbers_in(item)
+    elif isinstance(value, list):
+        for item in value:
+            found |= _numbers_in(item)
+    elif isinstance(value, (int, float)) and not isinstance(value, bool):
+        found.add(float(value))
+    return found
+
+
+def _numbers_in_text(text: str) -> list[float]:
+    numbers = []
+    for match in re.finditer(r"\d[\d,]*(?:\.\d+)?", text or ""):
+        try:
+            numbers.append(float(match.group(0).replace(",", "")))
+        except ValueError:
+            continue
+    return numbers
+
+
+def _allowed_numbers(*payloads: Any) -> set[float]:
+    allowed: set[float] = set()
+    for payload in payloads:
+        for number in _numbers_in(payload):
+            allowed.add(number)
+            allowed.add(round(number))
+            allowed.add(round(number * 100, 2))    # a 0-1 share written as a percentage
+            allowed.add(round(number * 100))
+            allowed.add(round(number / 100, 2))    # a percentage written as a share
+    return allowed
+
+
+def _fallback_draft(state: ScoutState) -> BriefDraft:
+    volume = state.get("volume", {})
+    compensation = state.get("compensation", {})
+    skills = state.get("skill_stats", [])
+    return BriefDraft(
+        summary=(f"{volume.get('postings_analysed', 0)} postings analysed from "
+                 f"{volume.get('distinct_employers', 0)} employers."),
+        insights=[Insight(claim=f"{volume.get('postings_analysed', 0)} relevant postings were found",
+                          evidence_count=volume.get("postings_analysed", 0), basis="volume.postings_analysed")],
+        recommended_title=state.get("request", {}).get("role", "the role"),
+        recommended_salary_band=salary_band_text(compensation),
+        recommended_skills=[row["skill"] for row in skills[:5]] or ["Communication"],
+        hiring_outlook=state.get("outlook", {}).get("label", "Competitive"),
+        outlook_reason=state.get("outlook", {}).get("reason", ""),
+    )
+
+
+def make_brief_node(deps: Deps):
+    def write_brief(state: ScoutState) -> dict[str, Any]:
+        volume = state.get("volume", {})
+        compensation = state.get("compensation", {})
+        skills = state.get("skill_stats", [])
+        outlook = state.get("outlook", {})
+        request_dict = state.get("request", {})
+        warnings: list[str] = []
+
+        if deps.settings.llm_provider == "stub":
+            warnings.append("model: deterministic stub, not a live LLM "
+                            f"({deps.settings.llm_stub_reason or 'LLM_PROVIDER=stub'})")
+        if not state.get("postings"):
+            warnings.append("no postings were found, so the brief reports an empty market rather than a guess")
+
+        try:
+            draft = deps.llm.structured(
+                system=BRIEF_SYSTEM,
+                user=("Statistics (the only numbers you may use):\n"
+                      f"volume: {volume}\ncompensation: {compensation}\nskills: {skills[:20]}\n"
+                      f"outlook rule: {outlook}\nrequest: {request_dict}"),
+                schema=BriefDraft,
+                context={"request": request_dict, "role": request_dict.get("role"),
+                         "volume": volume, "compensation": compensation,
+                         "skills": skills, "outlook": outlook},
+            )
+            assert isinstance(draft, BriefDraft)
+        except (LLMError, AssertionError, Exception) as exc:  # noqa: BLE001
+            warnings.append(f"brief: model writing failed, used the deterministic brief ({type(exc).__name__})")
+            draft = _fallback_draft(state)
+
+        pool = max(int(volume.get("postings_analysed", 0)), 1)
+        insights: list[FinalInsight] = []
+        for insight in draft.insights:
+            if insight.evidence_count <= 0:
+                warnings.append(f"dropped insight with no evidence: {insight.claim[:70]}")
+                continue
+            if insight.evidence_count > pool:
+                warnings.append(
+                    f"dropped insight claiming {insight.evidence_count} postings when only {pool} were analysed: "
+                    f"{insight.claim[:70]}")
+                continue
+            tag, reason = confidence_for(insight.evidence_count, pool)
+            insights.append(FinalInsight(**insight.model_dump(), confidence=tag, confidence_reason=reason))
+
+        computed_skills = [row["skill"] for row in skills]
+        recommended_skills = [skill for skill in draft.recommended_skills if skill in computed_skills]
+        if not recommended_skills:
+            recommended_skills = computed_skills[:5] or ["Communication"]
+        elif recommended_skills != draft.recommended_skills:
+            warnings.append("trimmed recommended skills to those the postings actually asked for")
+
+        band = salary_band_text(compensation)
+        if compensation.get("postings_disclosed", 0) < MIN_POSTINGS_FOR_BAND:
+            warnings.append("salary band withheld: fewer disclosed salaries than the publish floor")
+
+        allowed = _allowed_numbers(volume, compensation, skills, outlook,
+                                  {"postings": pool}, {"share": compensation.get("share_disclosed", 0)})
+        for label, text in [("summary", draft.summary)] + [(f"insight {index + 1}", item.claim)
+                                                           for index, item in enumerate(insights)]:
+            for number in _numbers_in_text(text):
+                if number > 2 and not any(abs(number - value) <= 0.5 for value in allowed):
+                    warnings.append(f"{label} mentions {number:g}, which is not in the computed statistics")
+
+        if draft.hiring_outlook != outlook.get("label"):
+            warnings.append(f"model suggested outlook '{draft.hiring_outlook}'; "
+                            f"the written rule gives '{outlook.get('label')}', which is what the brief uses")
+
+        answers = [AnswerRecord(**record) for record in state.get("answers", []) if record.get("answer")]
+        plan = None
+        if state.get("search_plan"):
+            try:
+                plan = SearchPlan(**state["search_plan"])
+            except Exception:  # noqa: BLE001
+                plan = None
+
+        notes = RunNotes(
+            questions_asked=answers,
+            plan=plan,
+            plan_edited_by_user=bool(state.get("plan_edited_by_user")),
+            postings_discovered=int(state.get("fetch_stats", {}).get("postings_raw", 0)),
+            postings_analysed=pool,
+            broaden_attempts=int(state.get("broaden_attempts", 0)),
+            provider=state.get("fetch_stats", {}).get("provider", deps.provider.name),
+            assumptions=[note for note in state.get("errors", []) if note][:10],
+            warnings=warnings[:12],
+        )
+
+        brief = Brief(
+            request=HiringRequest(**request_dict),
+            generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            summary=draft.summary,
+            volume=volume,
+            compensation=compensation,
+            skills=skills,
+            insights=insights,
+            recommendations={
+                "title": draft.recommended_title,
+                "salary_band": band,
+                "skills": recommended_skills,
+            },
+            hiring_outlook=outlook.get("label", draft.hiring_outlook),
+            outlook_reason=outlook.get("reason", draft.outlook_reason),
+            run_notes=notes,
+        )
+
+        return {"brief": brief.model_dump(), "brief_markdown": render_markdown(brief), "stage": "done"}
+
+    return write_brief

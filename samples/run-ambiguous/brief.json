@@ -1,0 +1,345 @@
+{
+  "request": {
+    "role": "Software engineer",
+    "location": "Texas",
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "extra_details": "specialism: backend Could you be more specific about which city or metro area in Texas? -> Austin"
+  },
+  "generated_at": "2026-12-11T22:02:30+00:00",
+  "summary": "39 postings for this role, from 3 employers. 0% of them disclose pay.",
+  "volume": {
+    "postings_analysed": 39,
+    "postings_discovered": 46,
+    "posted_last_7_days": 8,
+    "posted_last_30_days": 19,
+    "median_age_days": 35.2,
+    "top_employers": [
+      {
+        "company": "Figma",
+        "postings": 22
+      },
+      {
+        "company": "Databricks",
+        "postings": 9
+      },
+      {
+        "company": "Vercel",
+        "postings": 8
+      }
+    ],
+    "distinct_employers": 3
+  },
+  "compensation": {
+    "currency": "USD",
+    "period": "year",
+    "postings_disclosed": 0,
+    "postings_total": 39,
+    "share_disclosed": 0.0,
+    "median": null,
+    "p25": null,
+    "p75": null,
+    "minimum": null,
+    "maximum": null,
+    "converted_periods": {},
+    "note": null
+  },
+  "skills": [
+    {
+      "skill": "Figma",
+      "postings": 21,
+      "share": 0.538,
+      "variants": [
+        "Figma"
+      ]
+    },
+    {
+      "skill": "Security",
+      "postings": 19,
+      "share": 0.487,
+      "variants": [
+        "Security"
+      ]
+    },
+    {
+      "skill": "TypeScript",
+      "postings": 12,
+      "share": 0.308,
+      "variants": [
+        "TypeScript"
+      ]
+    },
+    {
+      "skill": "Python",
+      "postings": 12,
+      "share": 0.308,
+      "variants": [
+        "Python"
+      ]
+    },
+    {
+      "skill": "AWS",
+      "postings": 10,
+      "share": 0.256,
+      "variants": [
+        "AWS"
+      ]
+    },
+    {
+      "skill": "Communication",
+      "postings": 10,
+      "share": 0.256,
+      "variants": [
+        "Communication"
+      ]
+    },
+    {
+      "skill": "Databricks",
+      "postings": 9,
+      "share": 0.231,
+      "variants": [
+        "Databricks"
+      ]
+    },
+    {
+      "skill": "LLMs",
+      "postings": 9,
+      "share": 0.231,
+      "variants": [
+        "LLMs"
+      ]
+    },
+    {
+      "skill": "Java",
+      "postings": 8,
+      "share": 0.205,
+      "variants": [
+        "Java"
+      ]
+    },
+    {
+      "skill": "CI/CD",
+      "postings": 7,
+      "share": 0.179,
+      "variants": [
+        "CI/CD"
+      ]
+    },
+    {
+      "skill": "Testing",
+      "postings": 6,
+      "share": 0.154,
+      "variants": [
+        "Testing"
+      ]
+    },
+    {
+      "skill": "JavaScript",
+      "postings": 6,
+      "share": 0.154,
+      "variants": [
+        "JavaScript"
+      ]
+    },
+    {
+      "skill": "Azure",
+      "postings": 6,
+      "share": 0.154,
+      "variants": [
+        "Azure"
+      ]
+    },
+    {
+      "skill": "Machine Learning",
+      "postings": 6,
+      "share": 0.154,
+      "variants": [
+        "Machine Learning"
+      ]
+    },
+    {
+      "skill": "Git",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "Git"
+      ]
+    },
+    {
+      "skill": "Terraform",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "Terraform"
+      ]
+    },
+    {
+      "skill": "GCP",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "GCP"
+      ]
+    },
+    {
+      "skill": "React",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "React"
+      ]
+    },
+    {
+      "skill": "Docker",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "Docker"
+      ]
+    },
+    {
+      "skill": "ETL",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "ETL"
+      ]
+    },
+    {
+      "skill": "Ruby",
+      "postings": 5,
+      "share": 0.128,
+      "variants": [
+        "Ruby"
+      ]
+    },
+    {
+      "skill": "Recruiting",
+      "postings": 4,
+      "share": 0.103,
+      "variants": [
+        "Recruiting"
+      ]
+    },
+    {
+      "skill": "Node.js",
+      "postings": 4,
+      "share": 0.103,
+      "variants": [
+        "Node.js"
+      ]
+    },
+    {
+      "skill": "Rust",
+      "postings": 4,
+      "share": 0.103,
+      "variants": [
+        "Rust"
+      ]
+    },
+    {
+      "skill": "Spark",
+      "postings": 4,
+      "share": 0.103,
+      "variants": [
+        "Spark"
+      ]
+    },
+    {
+      "skill": "REST APIs",
+      "postings": 3,
+      "share": 0.077,
+      "variants": [
+        "REST APIs"
+      ]
+    },
+    {
+      "skill": "SQL",
+      "postings": 3,
+      "share": 0.077,
+      "variants": [
+        "SQL"
+      ]
+    },
+    {
+      "skill": "Kubernetes",
+      "postings": 3,
+      "share": 0.077,
+      "variants": [
+        "Kubernetes"
+      ]
+    },
+    {
+      "skill": "Data Warehousing",
+      "postings": 3,
+      "share": 0.077,
+      "variants": [
+        "Data Warehousing"
+      ]
+    }
+  ],
+  "insights": [
+    {
+      "claim": "Figma is the most requested skill, named in 21 postings",
+      "evidence_count": 21,
+      "basis": "skills.figma",
+      "confidence": "High",
+      "confidence_reason": "21 of 39 postings support it (54% of the pool)"
+    },
+    {
+      "claim": "3 employers are hiring for this role",
+      "evidence_count": 39,
+      "basis": "volume.distinct_employers",
+      "confidence": "High",
+      "confidence_reason": "39 of 39 postings support it (100% of the pool)"
+    }
+  ],
+  "recommendations": {
+    "title": "Software engineer",
+    "salary_band": "too few disclosed salaries to publish a band",
+    "skills": [
+      "Figma",
+      "Security",
+      "TypeScript",
+      "Python",
+      "AWS"
+    ]
+  },
+  "hiring_outlook": "Hard to fill",
+  "outlook_reason": "thin market signal: 39 postings from 3 employers, which usually means scarce supply or a niche role",
+  "run_notes": {
+    "questions_asked": [
+      {
+        "question": "Could you be more specific about which kind of engineer?",
+        "answer": "Software engineer, backend"
+      },
+      {
+        "question": "Could you be more specific about which city or metro area in Texas?",
+        "answer": "Austin"
+      }
+    ],
+    "plan": {
+      "title_variants": [
+        "Software engineer",
+        "Software engineer II",
+        "Senior Software engineer"
+      ],
+      "location": "Texas",
+      "country_code": "us",
+      "date_range_days": 30,
+      "target_postings": 60,
+      "rationale": "stub plan"
+    },
+    "plan_edited_by_user": false,
+    "postings_discovered": 46,
+    "postings_analysed": 39,
+    "broaden_attempts": 0,
+    "provider": "fixture",
+    "assumptions": [],
+    "warnings": [
+      "model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)",
+      "salary band withheld: fewer disclosed salaries than the publish floor"
+    ]
+  }
+}

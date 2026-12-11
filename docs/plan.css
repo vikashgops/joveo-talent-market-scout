@@ -1,0 +1,27 @@
+@page { size: A4; margin: 16mm 15mm 14mm 15mm; }
+html { font-size: 9.6pt; }
+body { font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: #16181d; line-height: 1.5; }
+h1.title { font-size: 25pt; margin: 0 0 2mm 0; letter-spacing: -0.5px; }
+p.subtitle { font-size: 12pt; color: #5b6270; margin: 0 0 5mm 0; }
+div.meta { font-size: 8.6pt; color: #5b6270; border-top: 2px solid #16181d; border-bottom: 1px solid #d5d8de; padding: 3mm 0; margin-bottom: 7mm; }
+h2 { font-size: 13.5pt; margin: 8mm 0 2.5mm 0; padding-bottom: 1.5mm; border-bottom: 1px solid #e3e6ea; page-break-after: avoid; }
+h3 { font-size: 10.6pt; margin: 4mm 0 1.2mm 0; color: #0d1b3e; page-break-after: avoid; }
+p { margin: 0 0 2.6mm 0; }
+strong { color: #0d1b3e; }
+ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+li { margin-bottom: 1.4mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.8pt; page-break-inside: auto; }
+th { text-align: left; background: #0d1b3e; color: #fff; padding: 2mm 2.5mm; font-weight: 600; }
+td { padding: 1.8mm 2.5mm; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+tr:nth-child(even) td { background: #f7f8fa; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #f1f3f6; padding: 0.4mm 1.2mm; border-radius: 2px; }
+input[type=checkbox] { margin-right: 2mm; }
+h2 + p, h3 + p { margin-top: 0; }
+
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+table { page-break-inside: auto; }
+th:nth-child(1), td:nth-child(1) { width: 16%; }
+th:nth-child(2), td:nth-child(2) { width: 42%; }
+th:nth-child(3), td:nth-child(3) { width: 42%; }
+h2 { margin-top: 6mm; }

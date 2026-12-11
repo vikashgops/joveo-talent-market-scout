@@ -1,0 +1,220 @@
+{
+  "request": {
+    "role": "Data Analyst",
+    "location": "Bengaluru",
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "extra_details": null
+  },
+  "generated_at": "2026-12-11T22:02:28+00:00",
+  "summary": "15 postings for this role, from 15 employers. 67% of them disclose pay.",
+  "volume": {
+    "postings_analysed": 15,
+    "postings_discovered": 41,
+    "posted_last_7_days": 14,
+    "posted_last_30_days": 15,
+    "median_age_days": 3.5,
+    "top_employers": [
+      {
+        "company": "Cars24",
+        "postings": 1
+      },
+      {
+        "company": "Chargebee",
+        "postings": 1
+      },
+      {
+        "company": "Digit",
+        "postings": 1
+      },
+      {
+        "company": "Flipkart",
+        "postings": 1
+      },
+      {
+        "company": "Licious",
+        "postings": 1
+      },
+      {
+        "company": "Mamaearth",
+        "postings": 1
+      },
+      {
+        "company": "Meesho",
+        "postings": 1
+      },
+      {
+        "company": "PhonePe",
+        "postings": 1
+      }
+    ],
+    "distinct_employers": 15
+  },
+  "compensation": {
+    "currency": "INR",
+    "period": "year",
+    "postings_disclosed": 10,
+    "postings_total": 15,
+    "share_disclosed": 0.667,
+    "median": 1750000.0,
+    "p25": 1462500.0,
+    "p75": 1900000.0,
+    "minimum": 1100000.0,
+    "maximum": 2200000.0,
+    "converted_periods": {
+      "year": 10
+    },
+    "note": null
+  },
+  "skills": [
+    {
+      "skill": "SQL",
+      "postings": 15,
+      "share": 1.0,
+      "variants": [
+        "SQL"
+      ]
+    },
+    {
+      "skill": "Communication",
+      "postings": 15,
+      "share": 1.0,
+      "variants": [
+        "Communication"
+      ]
+    },
+    {
+      "skill": "Data Visualisation",
+      "postings": 15,
+      "share": 1.0,
+      "variants": [
+        "Data Visualisation"
+      ]
+    },
+    {
+      "skill": "Python",
+      "postings": 8,
+      "share": 0.533,
+      "variants": [
+        "Python"
+      ]
+    },
+    {
+      "skill": "Excel",
+      "postings": 5,
+      "share": 0.333,
+      "variants": [
+        "Excel"
+      ]
+    },
+    {
+      "skill": "Power BI",
+      "postings": 4,
+      "share": 0.267,
+      "variants": [
+        "Power BI"
+      ]
+    },
+    {
+      "skill": "Tableau",
+      "postings": 4,
+      "share": 0.267,
+      "variants": [
+        "Tableau"
+      ]
+    },
+    {
+      "skill": "Stakeholder Management",
+      "postings": 3,
+      "share": 0.2,
+      "variants": [
+        "Stakeholder Management"
+      ]
+    },
+    {
+      "skill": "dbt",
+      "postings": 3,
+      "share": 0.2,
+      "variants": [
+        "dbt"
+      ]
+    },
+    {
+      "skill": "Data Modelling",
+      "postings": 3,
+      "share": 0.2,
+      "variants": [
+        "Data Modelling"
+      ]
+    },
+    {
+      "skill": "Airflow",
+      "postings": 3,
+      "share": 0.2,
+      "variants": [
+        "Airflow"
+      ]
+    }
+  ],
+  "insights": [
+    {
+      "claim": "SQL is the most requested skill, named in 15 postings",
+      "evidence_count": 15,
+      "basis": "skills.sql",
+      "confidence": "High",
+      "confidence_reason": "15 of 15 postings support it (100% of the pool)"
+    },
+    {
+      "claim": "Disclosed pay centres on INR 1,750,000 a year",
+      "evidence_count": 10,
+      "basis": "compensation.median",
+      "confidence": "Medium",
+      "confidence_reason": "10 of 15 postings support it (67% of the pool)"
+    },
+    {
+      "claim": "15 employers are hiring for this role",
+      "evidence_count": 15,
+      "basis": "volume.distinct_employers",
+      "confidence": "High",
+      "confidence_reason": "15 of 15 postings support it (100% of the pool)"
+    }
+  ],
+  "recommendations": {
+    "title": "Data Analyst",
+    "salary_band": "INR 1,462,500 to 1,900,000 (median 1,750,000; n=10)",
+    "skills": [
+      "SQL",
+      "Communication",
+      "Data Visualisation",
+      "Python",
+      "Excel"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "15 postings across 15 employers: enough activity to compete on pay and clarity, not enough to call it easy",
+  "run_notes": {
+    "questions_asked": [],
+    "plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Data Analyst II",
+        "Senior Data Analyst"
+      ],
+      "location": "Bengaluru",
+      "country_code": "in",
+      "date_range_days": 30,
+      "target_postings": 60,
+      "rationale": "stub plan"
+    },
+    "plan_edited_by_user": false,
+    "postings_discovered": 41,
+    "postings_analysed": 15,
+    "broaden_attempts": 0,
+    "provider": "fixture",
+    "assumptions": [],
+    "warnings": [
+      "model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)"
+    ]
+  }
+}

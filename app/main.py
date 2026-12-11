@@ -1,0 +1,190 @@
+"""FastAPI surface: start a run, resume a paused run, read the result.
+
+The API is deliberately three calls - start, resume, snapshot - because that is
+the shape a checkpointed graph with two pauses needs, and because it makes the
+human-in-the-loop visible from the outside.
+"""
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+from .config import Settings
+from .deps import Deps
+from .graph import build_graph
+from .providers import provider_status
+
+BASE_DIR = Path(__file__).resolve().parent
+SAMPLES_DIR = BASE_DIR.parent / "samples"
+
+settings = Settings.load()
+deps = Deps.build(settings)
+checkpointer = MemorySaver()
+graph = build_graph(deps, checkpointer)
+
+app = FastAPI(title="Talent Market Scout Agent", version="1.0.0")
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+RUNS: dict[str, dict[str, Any]] = {}
+
+
+class StartRequest(BaseModel):
+    request_text: str = Field(min_length=3, max_length=300)
+
+
+class ResumeRequest(BaseModel):
+    payload: dict[str, Any]
+
+
+def _config(run_id: str) -> dict[str, Any]:
+    return {"configurable": {"thread_id": run_id}}
+
+
+def _pending_interrupts(run_id: str) -> list[dict[str, Any]]:
+    snapshot = graph.get_state(_config(run_id))
+    payloads: list[dict[str, Any]] = []
+    for task in snapshot.tasks:
+        for interrupt in getattr(task, "interrupts", ()) or ():
+            payloads.append({"value": interrupt.value, "id": getattr(interrupt, "id", None)})
+    return payloads
+
+
+def _snapshot(run_id: str) -> dict[str, Any]:
+    snapshot = graph.get_state(_config(run_id))
+    values = snapshot.values or {}
+    return {
+        "run_id": run_id,
+        "stage": values.get("stage", "new"),
+        "next": list(snapshot.next or ()),
+        "request": values.get("request"),
+        "ambiguities": values.get("ambiguities", []),
+        "questions": values.get("questions", []),
+        "answers": values.get("answers", []),
+        "search_plan": values.get("search_plan"),
+        "plan_approved": values.get("plan_approved"),
+        "postings_found": len(values.get("postings", [])),
+        "fetch_stats": values.get("fetch_stats", {}),
+        "volume": values.get("volume", {}),
+        "compensation": values.get("compensation", {}),
+        "skills": values.get("skill_stats", []),
+        "outlook": values.get("outlook", {}),
+        "brief": values.get("brief"),
+        "brief_markdown": values.get("brief_markdown"),
+        "errors": values.get("errors", []),
+        "pending": _pending_interrupts(run_id),
+        "finished": not (snapshot.next or ()),
+    }
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(str(BASE_DIR / "static" / "index.html"))
+
+
+@app.get("/api/health")
+def health() -> JSONResponse:
+    return JSONResponse({
+        "ok": True,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.llm_model,
+        "llm_stub_reason": settings.llm_stub_reason,
+        "jobs": provider_status(settings),
+        "plan_approval_pause": settings.require_plan_approval,
+        "batch_size": settings.batch_size,
+        "min_postings_for_analysis": settings.min_postings_for_analysis,
+    })
+
+
+@app.post("/api/runs")
+async def start_run(body: StartRequest) -> JSONResponse:
+    run_id = f"run-{uuid.uuid4().hex[:12]}"
+    RUNS[run_id] = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "request_text": body.request_text}
+    try:
+        await run_in_threadpool(graph.invoke, {"request_text": body.request_text, "run_id": run_id},
+                                _config(run_id))
+    except Exception as exc:  # noqa: BLE001 - the UI needs a readable failure, not a 500 page
+        raise HTTPException(status_code=500, detail=f"run failed: {type(exc).__name__}: {exc}") from exc
+    return JSONResponse(_snapshot(run_id))
+
+
+@app.post("/api/runs/{run_id}/resume")
+async def resume_run(run_id: str, body: ResumeRequest) -> JSONResponse:
+    if run_id not in RUNS:
+        raise HTTPException(status_code=404, detail="unknown run")
+    if not body.payload:
+        raise HTTPException(status_code=400, detail="resume payload must not be empty")
+    try:
+        await run_in_threadpool(graph.invoke, Command(resume=body.payload), _config(run_id))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"resume failed: {type(exc).__name__}: {exc}") from exc
+    return JSONResponse(_snapshot(run_id))
+
+
+@app.get("/api/runs/{run_id}")
+def get_run(run_id: str) -> JSONResponse:
+    if run_id not in RUNS:
+        raise HTTPException(status_code=404, detail="unknown run")
+    return JSONResponse(_snapshot(run_id))
+
+
+@app.get("/api/runs/{run_id}/brief.json")
+def brief_json(run_id: str) -> JSONResponse:
+    brief = _snapshot(run_id).get("brief")
+    if not brief:
+        raise HTTPException(status_code=404, detail="this run has no brief yet")
+    return JSONResponse(brief)
+
+
+@app.get("/api/runs/{run_id}/brief.md", response_class=PlainTextResponse)
+def brief_markdown(run_id: str) -> PlainTextResponse:
+    markdown = _snapshot(run_id).get("brief_markdown")
+    if not markdown:
+        raise HTTPException(status_code=404, detail="this run has no brief yet")
+    return PlainTextResponse(markdown, media_type="text/markdown; charset=utf-8")
+
+
+@app.get("/api/samples")
+def list_samples() -> JSONResponse:
+    samples = []
+    if SAMPLES_DIR.exists():
+        for folder in sorted(SAMPLES_DIR.iterdir()):
+            brief_path = folder / "brief.json"
+            if not brief_path.exists():
+                continue
+            try:
+                brief = json.loads(brief_path.read_text())
+            except json.JSONDecodeError:
+                continue
+            samples.append({
+                "name": folder.name,
+                "request": brief.get("request", {}),
+                "summary": brief.get("summary", ""),
+                "postings": brief.get("volume", {}).get("postings_analysed", 0),
+                "outlook": brief.get("hiring_outlook"),
+            })
+    return JSONResponse({"count": len(samples), "samples": samples})
+
+
+@app.get("/api/samples/{name}")
+def get_sample(name: str) -> JSONResponse:
+    if not name.replace("-", "").replace("_", "").isalnum():
+        raise HTTPException(status_code=400, detail="bad sample name")
+    folder = SAMPLES_DIR / name
+    if not folder.exists():
+        raise HTTPException(status_code=404, detail="unknown sample")
+    brief = json.loads((folder / "brief.json").read_text())
+    markdown = (folder / "brief.md").read_text()
+    questions = json.loads((folder / "questions.json").read_text()) if (folder / "questions.json").exists() else {}
+    return JSONResponse({"name": name, "brief": brief, "brief_markdown": markdown, "questions": questions})
