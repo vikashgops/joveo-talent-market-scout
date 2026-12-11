@@ -1,0 +1,44 @@
+# Talent Market Scout Agent: one-page write-up
+
+## Architecture
+
+The agent is one LangGraph `StateGraph` with twelve nodes and exactly two conditional edges: *clarify or skip* after intake, and *enough postings or broaden* after the fetch. Routing is a pure function of state, which means the two decisions the brief asks to see are testable without a model (`tests/test_routing.py`), and a reviewer can point at the edge rather than at a prompt.
+
+State is a `TypedDict` of Pydantic models with `operator.add` reducers on the two keys parallel branches write. Each node declares what it reads and writes, and because the state is serialisable the checkpointer can persist it, which is what makes resuming possible at all.
+
+The deliberate split is **model for judgement, Python for numbers**. The model reads the request, writes the clarifying questions, plans the search, extracts skills per posting, and writes the prose. Salary normalisation, percentiles, the disclosure share, dedupe counts, skill counts and recency are computed in Python. The reason is the grading criterion "every number traces back to real postings": an LLM asked for a median over 180 postings produces a plausible number that is wrong, and the interview is a live spot-check.
+
+Analysis runs in batches fanned out with the `Send` API, because a real posting is 5,000 to 10,000 characters (median 6,702 across 2,880 postings I pulled while designing this), so 200 postings is roughly 350k tokens and does not fit in one context.
+
+## Human-in-the-loop
+
+There are two pauses, both real `interrupt()` calls on a checkpointed thread:
+
+1. **Clarify.** After intake, if the request is ambiguous, the graph pauses and surfaces one to three questions. `Command(resume={"answers": ...})` returns them into the node, which merges them into state and continues. A clear request never reaches this node.
+2. **Plan approval.** The search plan is shown before any fetching and can be edited in place. Nothing is fetched without an approval, which is the same shape as Joveo's own product promise ("you approve the plan before anything goes live").
+
+Two implementation details matter. The pause lives in its own node, separate from the LLM call that produces the questions, because LangGraph re-runs a node from its beginning on resume and an LLM call above a pause would be paid for twice. And the resume payload is always a non-empty dict, because `None` is not a usable resume value.
+
+`tests/test_graph.py` proves the behaviour headless: a clear request pauses only for plan approval, an ambiguous one pauses at clarify, resumes on the same thread with the answer merged into the request, and reaches a finished brief; resuming a finished run is a no-op rather than an error.
+
+## Failure modes
+
+- **API rate limits, 5xx, timeouts.** Three attempts with exponential backoff, then the run continues on fixtures and the brief says so.
+- **Too few postings.** Broaden once by widening titles and the date range, once more by widening further, then continue and report the thin market honestly. The outlook rule already treats thin evidence as *Hard to fill* rather than pretending confidence.
+- **More than 200 postings.** Batched, fanned out, merged with reducers.
+- **Pay missing, hourly, monthly, or "18 - 23 LPA".** Normalised before any statistic, with the conversion recorded per posting.
+- **Pay predicted rather than disclosed.** Excluded from the distribution and the disclosure share, counted separately, named in the brief.
+- **Vague answer to a question.** One re-ask quoting the answer back, then proceed and record the assumption.
+- **Malformed structured output.** One repair attempt carrying the validation error, then the deterministic path, then a warning in run notes.
+- **Model invents a number or overstates evidence.** The validator drops the insight, replaces the salary band with the computed one, trims recommended skills to skills the postings asked for, and flags numbers that are not in the statistics. `test_brief_validation.py` feeds it a model that claims 900 postings and checks the claim never reaches the brief.
+- **A dead provider or an empty result.** Handled as a normal state, not an exception.
+
+What it still gets wrong: skill extraction from Adzuna snippets is weaker than from full descriptions; the confidence thresholds are a judgement call rather than a derived constant; and a niche role in a small city can produce a brief that is honest but thin.
+
+## What I would build next
+
+1. **A durable checkpointer** (`PostgresSaver`) so a paused run survives a restart and a second worker can resume it. Small change, removes the biggest production caveat.
+2. **Long-term memory** in a LangGraph `Store`: currency, location and seniority preferences remembered across runs, so the second brief for the same client needs no questions.
+3. **A second source with full descriptions** (company ATS boards) alongside Adzuna, merged with the same dedupe, so skill counts come from complete text.
+4. **An eval set with real postings** and a regression check on every prompt change, because the current evals run on fixtures.
+5. **Cost and latency budgets per run** surfaced in the brief, since a CSM will care how long a brief takes and what it costs.

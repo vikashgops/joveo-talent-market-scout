@@ -1,0 +1,119 @@
+# Talent Market Scout Agent
+
+Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with a human-in-the-loop pause, a real jobs API behind a LangChain tool, and numbers that are computed rather than generated.
+
+## What it does
+
+1. **Intake.** Reads the request into a typed state: role, location, seniority, work mode, currency.
+2. **Clarify (pause 1).** If the request is ambiguous ("Engineer, Texas"), the graph pauses and asks one to three questions, then resumes on the same thread with the answers in state. A clear request skips the pause entirely.
+3. **Plan.** Drafts a search plan: title variants, location, country, date range, target posting count.
+4. **Plan approval (pause 2).** The plan is shown before anything is fetched and can be edited. Nothing is fetched without it.
+5. **Fetch.** The model drives a `search_jobs` tool (capped at three rounds and a hard posting budget), then the postings are filtered for title relevance, sorted by recency, deduplicated, and capped.
+6. **Enough postings?** If too few came back, the plan is broadened and the fetch repeats, at most twice. After that the run continues with what it has and says so in the brief.
+7. **Analyse.** Postings are split into batches and fanned out in parallel with LangGraph's `Send` API. The model extracts skills and seniority per posting; everything numeric is computed in Python.
+8. **Brief.** The model writes the summary, insights and recommendations against the computed statistics, then a validator drops any claim the numbers cannot support.
+
+## Architecture
+
+```
+START
+  └─ intake ──(clear?)──────────────┐
+       │ no                         │
+       ▼                            │
+  clarify_questions                 │
+       ▼                            │
+  clarify_pause  ◀── interrupt()    │
+       ▼                            │
+  clarify_apply ──(still vague?)────┤
+       │ clear                      │
+       ▼                            ▼
+     plan_search ──▶ plan_pause ◀── interrupt()
+                        ▼
+                    plan_apply ──(rejected, once)──▶ plan_search
+                        │ approved
+                        ▼
+                  fetch_postings ──(too few, max 2)──▶ broaden ──▶ fetch_postings
+                        │ enough
+                        ▼
+                   analyse_batch (one Send per batch, parallel)
+                        ▼
+                  merge_analysis   (deterministic statistics)
+                        ▼
+                    write_brief    (model prose + validator)
+                        ▼
+                       END
+```
+
+State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with reducers on the two keys parallel branches write (`batch_extractions`, `errors`).
+
+| Field group | Fields | Why it exists |
+| --- | --- | --- |
+| Request | `request_text`, `request` | The typed hiring request every later node reads |
+| Clarify | `ambiguities`, `questions`, `answers`, `clarification_rounds` | What was ambiguous, what was asked, what came back, and the round cap |
+| Plan | `search_plan`, `plan_approved`, `plan_edited_by_user`, `plan_revisions` | The approved plan is the only thing the fetch reads |
+| Fetch | `postings`, `fetch_stats`, `broaden_attempts` | Postings plus the audit trail of what was dropped and why |
+| Analysis | `batch_extractions`, `volume`, `compensation`, `skill_stats`, `outlook` | Model extractions in, computed statistics out |
+| Output | `brief`, `brief_markdown` | The deliverable in both formats |
+| Diagnostics | `errors`, `stage` | Every fallback is recorded, and the UI can show where the run is |
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # add your keys
+uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000.
+
+**Keys**
+
+- `GOOGLE_API_KEY` for Gemini (any LangChain-compatible provider works, see `app/llm.py`).
+- `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` from https://developer.adzuna.com/signup (free, self-serve).
+
+With no keys the app still runs: it falls back to a deterministic stub model and a recorded fixture dataset, and says so on screen and in the brief's run notes. That is deliberate, so the app can be reviewed without anyone's credentials.
+
+## Running it without the browser
+
+```bash
+python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/run-clear
+python scripts/run_cli.py --request "Engineer, Texas" \
+    --answers '{"q1": "Software engineer, backend", "q2": "Austin"}' \
+    --auto-approve-plan --out samples/run-ambiguous
+```
+
+## Tests
+
+```bash
+python -m pytest tests -q
+```
+
+35 tests, no network and no API key needed:
+
+- `test_normalize.py` salary shapes (annual, hourly, monthly, LPA, absent), currency detection, annualisation, predicted pay exclusion
+- `test_skills.py` alias merging, counted once per posting, reporting floor
+- `test_dedupe.py` fingerprint, legal suffixes, longest description wins, 60-day window
+- `test_stats.py` percentiles, confidence thresholds, band publish floor, disclosure share, outlook rule
+- `test_routing.py` both conditional edges, including the boundaries
+- `test_graph.py` the pauses and resumes, headless: a clear request never asks a question, an ambiguous one pauses once and resumes on the same thread, an edited plan is honoured, resuming a finished run is a no-op
+- `test_brief_validation.py` a model that claims 900 postings gets its claim dropped and flagged
+
+## Metric definitions
+
+Every number in the brief has a written rule behind it.
+
+- **Volume.** Postings, never openings. Dedupe on normalised title, company and location inside a 60-day window; company legal suffixes stripped; 7/30-day recency and median age reported.
+- **Compensation.** Disclosed pay only; predicted or estimated pay is excluded and counted separately. Hourly x2080, daily x260, weekly x52, monthly x12, LPA x100000, all converted to one annual figure in one currency before any statistic. Midpoint per posting for the distribution; median, p25 and p75 by linear interpolation; a band is published only at n of 5 or more, with n and the disclosure share always shown.
+- **Skills.** Canonical name plus aliases (Postgres/PostgreSQL/psql), counted once per posting, shown at 3+ postings, variants listed so the merge is auditable.
+- **Confidence.** Assigned in code: High at 15+ supporting postings and 50%+ of the pool, Medium at 5+, Low below that.
+- **Outlook.** A written rule over posting volume, employer concentration and disclosure share, not a model's opinion.
+
+## Known limitations
+
+- **`MemorySaver` only.** A paused run is lost when the process restarts, and a second worker cannot see another worker's thread. Production would use `PostgresSaver`; the graph code does not change.
+- **Adzuna descriptions are snippets.** Adzuna returns a truncated description with no detail endpoint, so skill extraction runs on partial text. A source with full descriptions (a company ATS API) would extract better skills.
+- **Posted pay is not measured wages.** About 14% of US online postings disclose any pay, ranges average 28% of their midpoint, and posted wages run high in low-wage occupations and low in high-wage ones. The brief says so on every page.
+- **One country per request.** Adzuna takes the country as a path segment, so a multi-country search would need one call per country.
+- **No long-term memory.** A `Store` that remembers currency and location preferences across runs is the obvious next step and is not built.
+- **The fixture dataset is synthetic.** `data/fixtures/in_data_analyst.json` exists so the app runs without a jobs key. It is labelled as a fixture in every brief it produces.
