@@ -99,6 +99,29 @@ python -m pytest tests -q
 - `test_graph.py` the pauses and resumes, headless: a clear request never asks a question, an ambiguous one pauses once and resumes on the same thread, an edited plan is honoured, resuming a finished run is a no-op
 - `test_brief_validation.py` a model that claims 900 postings gets its claim dropped and flagged
 
+## Evals
+
+```bash
+python evals/run_evals.py
+```
+
+Six scenarios run headless against fixtures, each asserting behaviour the brief names rather than just "it ran":
+
+```
+case                     result  assertions
+------------------------------------------------------------------------------
+clear request            pass    6/6 passed
+ambiguous request        pass    4/4 passed
+niche role               pass    3/3 passed
+pay partially missing    pass    3/3 passed
+more batches than one    pass    3/3 passed
+provider failure         pass    3/3 passed
+------------------------------------------------------------------------------
+6/6 cases passed
+```
+
+What they prove: a clear request pauses only for plan approval, an ambiguous one pauses to clarify and resumes on the same thread, a niche role never invents a pay band, the disclosure share is a real share, postings are split into parallel batches above the batch size, and a dead provider produces a zero-posting brief with a warning instead of a crash.
+
 ## Metric definitions
 
 Every number in the brief has a written rule behind it.

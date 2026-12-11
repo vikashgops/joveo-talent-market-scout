@@ -1,0 +1,10 @@
+case                     result  assertions
+------------------------------------------------------------------------------
+clear request            pass    6/6 passed
+ambiguous request        pass    4/4 passed
+niche role               pass    3/3 passed
+pay partially missing    pass    3/3 passed
+more batches than one    pass    3/3 passed
+provider failure         pass    3/3 passed
+------------------------------------------------------------------------------
+6/6 cases passed
