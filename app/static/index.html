@@ -27,18 +27,20 @@
     <div class="chips" id="examples"></div>
   </section>
 
-  <section class="card hidden" id="progress-card">
+  <section class="card hidden" id="progress-card" aria-live="polite">
     <div class="strip" id="strip"></div>
-    <p class="hint" id="status-line"></p>
+    <p class="status" id="status-line"></p>
+    <p class="hint" id="progress-note"></p>
+    <p class="elapsed-line"><span class="spinner" id="spinner"></span><span class="elapsed" id="elapsed">0s</span></p>
   </section>
 
   <section class="card hidden" id="pause-card"></section>
   <section class="hidden" id="brief"></section>
 
-  <section class="card hidden" id="samples-card">
+  <section class="card" id="samples-card">
     <h2>Sample runs</h2>
     <p class="hint">Recorded runs kept in the repo, openable without starting a new one.</p>
-    <div id="samples"></div>
+    <div id="samples"><p class="hint">Loading samples…</p></div>
   </section>
 </main>
 

@@ -15,13 +15,78 @@ function money(value, currency) {
   return `${currency} ${Math.round(value).toLocaleString("en-IN")}`;
 }
 
+const STAGE_COPY = {
+  new: "Reading the request",
+  intake: "Reading the request into role, location and seniority",
+  clarify: "Checking whether the request is specific enough",
+  planned: "Planning the search",
+  fetched: "Filtering and de-duplicating postings",
+  analysed: "Reading every posting, in batches",
+  done: "Writing the brief",
+};
+
 function stageFromSnapshot(snap) {
   const pending = (snap.pending && snap.pending[0] && snap.pending[0].value) || null;
   if (snap.brief) return "brief";
   if (pending && pending.stage === "clarify") return "clarify";
   if (pending && pending.stage === "plan") return "plan";
-  if (snap.postings_found > 0) return "analyse";
-  return "fetch";
+  if (snap.stage === "analysed" || snap.stage === "done") return "brief";
+  if (snap.stage === "fetched" || snap.postings_found > 0) return "analyse";
+  if (snap.stage === "planned") return "fetch";
+  return "intake";
+}
+
+let clock = null;
+
+function beginProgress(label) {
+  stopClock();
+  const started = Date.now();
+  $("spinner").classList.remove("hidden");
+  $("status-line").textContent = label;
+  $("progress-note").textContent = "A live run reads every posting in batches; this usually takes 20 to 60 seconds.";
+  const tick = () => {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    $("elapsed").textContent = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+    if (seconds === 25) $("progress-note").textContent = "Still working. A batched run on 200 postings takes longer than a small one.";
+    if (seconds === 60) $("progress-note").textContent = "Still working. On a free model tier a rate limit can slow this down; the run notes will say if a step fell back.";
+  };
+  tick();
+  clock = setInterval(tick, 1000);
+}
+
+function stopClock() {
+  if (clock) clearInterval(clock);
+  clock = null;
+  const spinner = $("spinner");
+  if (spinner) spinner.classList.add("hidden");
+}
+
+function showError(message) {
+  stopClock();
+  $("progress-card").classList.remove("hidden");
+  $("status-line").innerHTML = `<span class="error">${esc(message)}</span>`;
+  $("progress-note").innerHTML = `The run stopped. Nothing was saved. <button class="ghost inline" id="retry">Try again</button>`;
+  const retry = $("retry");
+  if (retry) retry.addEventListener("click", () => startRun());
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function follow(id, first) {
+  let snap = first;
+  const started = Date.now();
+  while (Date.now() - started < 240000) {
+    if (snap.error) { showError(snap.error); return; }
+    if ((snap.pending || []).length || snap.brief) break;
+    $("status-line").textContent = STAGE_COPY[snap.stage] || "Working";
+    await sleep(1200);
+    const next = await fetch(`/api/runs/${id}`).then((r) => r.json()).catch(() => null);
+    if (!next) break;
+    snap = next;
+    renderStrip(stageFromSnapshot(snap));
+  }
+  stopClock();
+  handleSnapshot(snap);
 }
 
 function renderStrip(stage) {
@@ -67,18 +132,18 @@ async function startRun() {
   $("progress-card").classList.remove("hidden");
   $("pause-card").classList.add("hidden");
   renderStrip("intake");
-  $("status-line").textContent = "Reading the request and planning the search…";
+  beginProgress("Reading the request and planning the search");
   try {
     const response = await fetch("/api/runs", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ request_text: text }),
     });
     const snap = await response.json();
-    if (!response.ok) throw new Error(snap.detail || "run failed");
+    if (!response.ok) throw new Error(snap.detail || "the run could not start");
     runId = snap.run_id;
-    handleSnapshot(snap);
+    await follow(runId, snap);
   } catch (error) {
-    $("status-line").innerHTML = `<span class="error">${esc(error.message)}</span>`;
+    showError(error.message || "the run could not start");
   } finally {
     $("start").disabled = false;
   }
@@ -88,21 +153,23 @@ async function resume(payload) {
   if (!runId) return;
   $("pause-card").classList.add("hidden");
   $("progress-card").classList.remove("hidden");
-  $("status-line").textContent = "Continuing…";
+  beginProgress("Fetching postings and reading each one");
   try {
     const response = await fetch(`/api/runs/${runId}/resume`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payload }),
     });
     const snap = await response.json();
-    if (!response.ok) throw new Error(snap.detail || "resume failed");
-    handleSnapshot(snap);
+    if (!response.ok) throw new Error(snap.detail || "the run could not continue");
+    await follow(runId, snap);
   } catch (error) {
-    $("status-line").innerHTML = `<span class="error">${esc(error.message)}</span>`;
+    showError(error.message || "the run could not continue");
   }
 }
 
 function handleSnapshot(snap) {
+  stopClock();
+  if (snap.error) { showError(snap.error); return; }
   const pending = (snap.pending && snap.pending[0] && snap.pending[0].value) || null;
   renderStrip(stageFromSnapshot(snap));
   if (pending && pending.stage === "clarify") {
@@ -119,7 +186,7 @@ function handleSnapshot(snap) {
     renderBrief(snap);
     return;
   }
-  $("status-line").textContent = snap.next && snap.next.length ? "Working…" : "Finished.";
+  $("status-line").textContent = snap.next && snap.next.length ? "Working" : "Finished";
 }
 
 function renderClarify(snap, payload) {
@@ -128,7 +195,8 @@ function renderClarify(snap, payload) {
   $("pause-card").classList.remove("hidden");
   $("pause-card").innerHTML = `
     <h2>One thing before I search</h2>
-    <p class="hint">${questions.length} question${questions.length === 1 ? "" : "s"} — the search changes a lot depending on the answer.</p>
+    <p class="hint">${questions.length} question${questions.length === 1 ? "" : "s"}: the search changes a lot depending on the answer.</p>
+    <p class="next">Next: you answer, I draft a search plan, and nothing is fetched until you approve it.</p>
     <form id="clarify-form">
       ${questions.map((q, index) => `
         <div class="q">
@@ -158,6 +226,7 @@ function renderPlan(snap, payload) {
   $("pause-card").innerHTML = `
     <h2>Approve the search plan</h2>
     <p class="hint">Nothing is fetched until you approve. Edit anything that looks wrong.</p>
+    <p class="next">Next: I fetch postings, read every one in batches, and write the brief. That takes 20 to 60 seconds.</p>
     <form id="plan-form">
       <div class="plan-grid">
         <div class="full">
@@ -228,24 +297,29 @@ function renderBrief(snap) {
         <div class="kpi"><div class="v">${esc(brief.hiring_outlook)}</div><div class="k">outlook</div></div>
       </div>
       <p class="hint">${esc(brief.outlook_reason)}</p>
+      ${(notes.model_failures || []).length ? `
+        <div class="banner">
+          <strong>Degraded run.</strong> The live model failed ${(notes.model_failures || []).length} time(s);
+          those steps used the deterministic fallback. Details in Run notes.
+        </div>` : ""}
 
       <h3>Pay</h3>
-      <table>
+      <div class="table-scroll"><table class="pay">
         <tr><th>Band (p25 – p75)</th><td class="num">${band}</td></tr>
         <tr><th>Median</th><td class="num">${comp.median ? money(comp.median, comp.currency) : "n/a"}</td></tr>
         <tr><th>Disclosed</th><td class="num">${comp.postings_disclosed} of ${comp.postings_total}</td></tr>
-      </table>
+      </table></div>
       ${comp.note ? `<p class="hint">${esc(comp.note)}</p>` : ""}
 
       <h3>Skills in demand</h3>
-      <table>
+      <div class="table-scroll"><table>
         ${skills.map((s) => `<tr>
           <td>${esc(s.skill)}</td>
-          <td style="width:38%"><div class="bar"><span style="width:${Math.round((s.postings / maxCount) * 100)}%"></span></div></td>
+          <td class="bar-cell"><div class="bar"><span style="width:${Math.round((s.postings / maxCount) * 100)}%"></span></div></td>
           <td class="num">${s.postings}</td>
           <td class="num">${Math.round(s.share * 100)}%</td>
         </tr>`).join("") || `<tr><td>No skill met the reporting floor.</td></tr>`}
-      </table>
+      </table></div>
 
       <h3>Insights</h3>
       ${(brief.insights || []).map((insight) => `
@@ -264,8 +338,8 @@ function renderBrief(snap) {
       </ul>
 
       <h3>Top employers</h3>
-      <table>${(volume.top_employers || []).map((row) =>
-        `<tr><td>${esc(row.company)}</td><td class="num">${row.postings}</td></tr>`).join("")}</table>
+      <div class="table-scroll"><table>${(volume.top_employers || []).map((row) =>
+        `<tr><td>${esc(row.company)}</td><td class="num">${row.postings}</td></tr>`).join("")}</table></div>
 
       <details>
         <summary>Run notes (${(notes.warnings || []).length} warnings)</summary>
@@ -288,8 +362,11 @@ function renderBrief(snap) {
 
 async function loadSamples() {
   const data = await fetch("/api/samples").then((r) => r.json()).catch(() => ({ samples: [] }));
-  if (!data.samples || !data.samples.length) return;
   $("samples-card").classList.remove("hidden");
+  if (!data.samples || !data.samples.length) {
+    $("samples").innerHTML = `<p class="hint">No sample runs in the repo yet. Run a search above and its brief appears here.</p>`;
+    return;
+  }
   $("samples").innerHTML = data.samples.map((sample) => `
     <div class="sample">
       <div>

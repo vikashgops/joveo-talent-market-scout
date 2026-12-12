@@ -168,8 +168,14 @@ def make_brief_node(deps: Deps):
             except Exception:  # noqa: BLE001
                 plan = None
 
+        # Anything the live model failed to do is named here, so a degraded run can
+        # never look like a clean one.
+        model_failures = [short(note) for note in state.get("errors", [])
+                          if note and ("model" in note.lower() or "fallback" in note.lower())]
+
         notes = RunNotes(
             questions_asked=answers,
+            model_failures=model_failures,
             plan=plan,
             plan_edited_by_user=bool(state.get("plan_edited_by_user")),
             postings_discovered=int(state.get("fetch_stats", {}).get("postings_raw", 0)),
@@ -198,9 +204,17 @@ def make_brief_node(deps: Deps):
             run_notes=notes,
         )
 
+        markdown = render_markdown(brief)
+        if model_failures:
+            banner = ("**Degraded run.** The live model failed "
+                      f"{len(model_failures)} time(s) and those steps used the deterministic fallback. "
+                      "Details in Run notes below.\n")
+            head, _, rest = markdown.partition("\n")
+            markdown = f"{head}\n\n{banner}\n{rest.lstrip()}" if rest else f"{head}\n\n{banner}"
+
         log_event(get_logger("node.brief"), "node.brief", run_id=state.get("run_id"), stage="done",
                   postings=pool, outcome="ok" if insights else "no_insights",
                   detail=f"insights={len(insights)} warnings={len(warnings)}")
-        return {"brief": brief.model_dump(), "brief_markdown": render_markdown(brief), "stage": "done"}
+        return {"brief": brief.model_dump(), "brief_markdown": markdown, "stage": "done"}
 
     return write_brief

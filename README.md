@@ -56,6 +56,22 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
 | Output | `brief`, `brief_markdown` | The deliverable in both formats |
 | Diagnostics | `errors`, `stage` | Every fallback is recorded, and the UI can show where the run is |
 
+## Operating it
+
+- **Config is checked at startup.** A malformed value stops the app with the
+  variable named (`BATCH_SIZE must be an integer, got 'lots'`), and asking for
+  `JOBS_PROVIDER=adzuna` without keys fails immediately instead of at first use.
+  `python scripts/check_config.py --ping` validates and proves the model in one call.
+- **Logs are structured.** One JSON object per line on stderr (`app/logging.py`),
+  with `run_id`, `node`, `model`, `latency_ms` and token counts, so a live failure
+  is diagnosable from a host's log viewer. `LOG_FORMAT=text` for local reading.
+- **A fallback is never silent.** If a live model call fails, the run continues on
+  the deterministic path, the failure is named in the brief's run notes, and the
+  brief renders a "Degraded run" banner. `/api/health` carries the model's failure
+  count and last error.
+- **CI** (`.github/workflows/ci.yml`) runs the tests, the evals and the config check
+  on every push, with no keys and no network.
+
 ## Setup
 
 ```bash

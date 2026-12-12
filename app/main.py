@@ -6,6 +6,7 @@ human-in-the-loop visible from the outside.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from datetime import datetime, timezone
@@ -44,6 +45,8 @@ app = FastAPI(title="Talent Market Scout Agent", version="1.0.0")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 RUNS: dict[str, dict[str, Any]] = {}
+#: Background tasks, held so the event loop does not garbage-collect them mid-run.
+TASKS: set[asyncio.Task] = set()
 
 
 class StartRequest(BaseModel):
@@ -89,6 +92,7 @@ def _snapshot(run_id: str) -> dict[str, Any]:
         "brief": values.get("brief"),
         "brief_markdown": values.get("brief_markdown"),
         "errors": values.get("errors", []),
+        "error": RUNS.get(run_id, {}).get("error"),
         "pending": _pending_interrupts(run_id),
         "finished": not (snapshot.next or ()),
     }
@@ -101,13 +105,14 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> JSONResponse:
-    usage = getattr(deps.llm, "usage_summary", None)
+    health_report = getattr(deps.llm, "health", None)
     return JSONResponse({
+        "llm_health": health_report() if callable(health_report) else {"mode": "stub"},
         "ok": True,
         "llm_provider": settings.llm_provider,
         "llm_model": settings.llm_model,
         "llm_stub_reason": settings.llm_stub_reason,
-        "llm_usage": usage() if callable(usage) else {},
+        "llm_usage": (health_report()["usage"] if callable(health_report) else {}),
         "jobs": provider_status(settings),
         "plan_approval_pause": settings.require_plan_approval,
         "batch_size": settings.batch_size,
@@ -123,17 +128,12 @@ async def start_run(body: StartRequest) -> JSONResponse:
     RUNS[run_id] = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "request_text": body.request_text}
     log_event(log, "run.start", run_id=run_id, detail=f"request_chars={len(body.request_text)}")
-    try:
-        await run_in_threadpool(graph.invoke, {"request_text": body.request_text, "run_id": run_id},
-                                _config(run_id))
-    except Exception as exc:  # noqa: BLE001 - the UI needs a readable failure, not a 500 page
-        log_event(log, "run.failed", level=40, run_id=run_id, outcome="error",
-                  reason=type(exc).__name__, detail=str(exc)[:300])
-        raise HTTPException(status_code=500, detail=f"run failed: {type(exc).__name__}: {exc}") from exc
-    snapshot = _snapshot(run_id)
-    log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
-              stage=snapshot["stage"], postings=snapshot["postings_found"])
-    return JSONResponse(snapshot)
+    # Return at once and let the client poll: a live run takes 20-60 seconds, and a
+    # request that blocks for that long cannot show progress or survive a slow host.
+    task = asyncio.create_task(_drive(run_id, {"request_text": body.request_text, "run_id": run_id}))
+    TASKS.add(task)
+    task.add_done_callback(TASKS.discard)
+    return JSONResponse(_snapshot(run_id))
 
 
 @app.post("/api/runs/{run_id}/resume")
@@ -143,16 +143,24 @@ async def resume_run(run_id: str, body: ResumeRequest) -> JSONResponse:
     if not body.payload:
         raise HTTPException(status_code=400, detail="resume payload must not be empty")
     log_event(log, "run.resume", run_id=run_id, detail=f"keys={','.join(sorted(body.payload))}")
+    task = asyncio.create_task(_drive(run_id, Command(resume=body.payload)))
+    TASKS.add(task)
+    task.add_done_callback(TASKS.discard)
+    return JSONResponse(_snapshot(run_id))
+
+
+async def _drive(run_id: str, input_or_command: Any) -> None:
+    """Run the graph off the request path and record any failure on the run."""
     try:
-        await run_in_threadpool(graph.invoke, Command(resume=body.payload), _config(run_id))
-    except Exception as exc:  # noqa: BLE001
-        log_event(log, "run.resume_failed", level=40, run_id=run_id, outcome="error",
+        await run_in_threadpool(graph.invoke, input_or_command, _config(run_id))
+    except Exception as exc:  # noqa: BLE001 - surfaced to the client as run.error
+        RUNS.setdefault(run_id, {})["error"] = f"{type(exc).__name__}: {exc}"
+        log_event(log, "run.failed", level=40, run_id=run_id, outcome="error",
                   reason=type(exc).__name__, detail=str(exc)[:300])
-        raise HTTPException(status_code=500, detail=f"resume failed: {type(exc).__name__}: {exc}") from exc
+        return
     snapshot = _snapshot(run_id)
     log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
               stage=snapshot["stage"], postings=snapshot["postings_found"])
-    return JSONResponse(snapshot)
 
 
 @app.get("/api/runs/{run_id}")

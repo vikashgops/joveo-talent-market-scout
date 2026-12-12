@@ -57,6 +57,9 @@ class GoogleLLM:
         self.settings = settings
         self.log = get_logger("llm")
         self.usage: dict[str, int] = {"calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_total": 0}
+        #: Loud-failure bookkeeping: a live provider that errors must not look healthy.
+        self.failures = 0
+        self.last_error: str | None = None
         self.model = ChatGoogleGenerativeAI(
             model=settings.llm_model,
             google_api_key=settings.google_api_key,
@@ -73,6 +76,9 @@ class GoogleLLM:
 
     def usage_summary(self) -> dict[str, int]:
         return dict(self.usage)
+
+    def health(self) -> dict[str, Any]:
+        return {"failures": self.failures, "last_error": self.last_error, "usage": self.usage_summary()}
 
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
@@ -109,10 +115,14 @@ class GoogleLLM:
                     return parsed
                 raise LLMError(f"{type(failure).__name__}: {failure}")
             except LLMError:
+                self.failures += 1
+                self.last_error = f"{schema.__name__}: validation failed twice"
                 raise
             except Exception as second_error:
                 extra["outcome"] = "error"
                 extra["reason"] = type(second_error).__name__
+                self.failures += 1
+                self.last_error = f"{schema.__name__}: {type(second_error).__name__}: {str(second_error)[:200]}"
                 self._log_tokens(extra, before)
                 raise LLMError(f"{type(second_error).__name__}: {second_error}") from second_error
 
@@ -162,6 +172,8 @@ class GoogleLLM:
                     errors.append(f"model call failed: {type(exc).__name__}: {exc}")
                     extra["outcome"] = "error"
                     extra["reason"] = type(exc).__name__
+                    self.failures += 1
+                    self.last_error = f"tool loop: {type(exc).__name__}: {str(exc)[:200]}"
                     break
                 self._record_usage(_usage_from(reply))
                 messages.append(reply)

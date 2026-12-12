@@ -175,6 +175,10 @@ class FinalInsight(Insight):
 
 class RunNotes(BaseModel):
     questions_asked: list[AnswerRecord] = Field(default_factory=list)
+    model_failures: list[str] = Field(
+        default_factory=list,
+        description="Live-model calls that failed and fell back; empty on a clean run",
+    )
     plan: SearchPlan | None = None
     plan_edited_by_user: bool = False
     postings_discovered: int = 0

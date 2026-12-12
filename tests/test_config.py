@@ -80,6 +80,20 @@ def test_a_bad_country_code_is_rejected(monkeypatch):
     assert "DEFAULT_COUNTRY" in str(excinfo.value)
 
 
+def test_log_level_is_case_insensitive_and_canonical(monkeypatch):
+    _clean(monkeypatch, LOG_LEVEL="warning", LOG_FORMAT="TEXT")
+    settings = Settings.load()
+    assert settings.log_level == "WARNING"
+    assert settings.log_format == "text"
+
+
+def test_an_unknown_log_level_is_rejected(monkeypatch):
+    _clean(monkeypatch, LOG_LEVEL="chatty")
+    with pytest.raises(ConfigError) as excinfo:
+        Settings.load()
+    assert "LOG_LEVEL" in str(excinfo.value)
+
+
 def test_a_key_switches_the_model_on(monkeypatch):
     _clean(monkeypatch, LLM_PROVIDER="google", GOOGLE_API_KEY="test-key")
     settings = Settings.load()

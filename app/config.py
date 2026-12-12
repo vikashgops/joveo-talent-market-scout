@@ -95,9 +95,10 @@ def _env_choice(name: str, default: str, choices: tuple[str, ...]) -> str:
     if raw is None:
         return default
     lowered = raw.lower()
-    if lowered not in choices:
-        raise ConfigError(f"{name} must be one of {', '.join(choices)}, got {raw!r}")
-    return lowered
+    for choice in choices:
+        if choice.lower() == lowered:
+            return choice          # the canonical spelling, so INFO stays INFO
+    raise ConfigError(f"{name} must be one of {', '.join(choices)}, got {raw!r}")
 
 
 @dataclass(frozen=True)

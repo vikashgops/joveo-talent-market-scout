@@ -37,7 +37,7 @@ Nothing was created: no Render account, no OAuth grant, no GitHub app install, n
 3. Environment variables:
    - `GOOGLE_API_KEY` (secret)
    - `LLM_PROVIDER=google`
-   - `LLM_MODEL=gemini-2.5-flash`
+   - `LLM_MODEL=gemini-3.5-flash`
    - `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (secrets)
    - `JOBS_PROVIDER=auto`
    - `PUBLIC_DEMO=false`
@@ -59,6 +59,16 @@ Nothing was created: no Render account, no OAuth grant, no GitHub app install, n
    `uvicorn app.main:app --host 0.0.0.0 --port 7860`.
 2. Set the same environment variables as secrets in the Space settings.
 3. Free Spaces sleep after inactivity; the first load takes about a minute.
+
+## Before you set the environment variables
+
+- **Enable billing on the Google Cloud project the Gemini key belongs to.** The
+  free tier allows 20 requests per day per model and one run costs 5 to 7, so a
+  free key lets a reviewer make about three runs before the app starts degrading.
+- `LLM_MODEL=gemini-3.5-flash`. `gemini-2.5-flash` returns 404 for a new key.
+- Run `python scripts/check_config.py --ping` on the host (or locally with the
+  same variables) before opening the URL: it proves the key, the model name and
+  the provider wiring in one call.
 
 ## Both options
 
