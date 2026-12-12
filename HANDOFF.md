@@ -1,0 +1,135 @@
+# Handoff
+
+Written 12 Dec 2026 for whoever picks this up next. Read this before touching anything.
+
+Repo: https://github.com/vikashgops/joveo-talent-market-scout (private, branch `main`).
+Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo's Tandem product, recorded and transcribed) is due **14 Dec 23:30 IST**. He submits himself.
+
+## What is done and proven
+
+| Area | State | Proof |
+| --- | --- | --- |
+| Graph, state, routing | Done | `app/graph.py`, `app/models.py`; routing tests in `tests/test_routing.py` |
+| Both human-in-the-loop pauses | Done and proven headless | `tests/test_graph.py` (pause, resume on the same thread, edited plan honoured, double resume is a no-op) |
+| Batched parallel analysis | Done | `tests/` + eval case "more batches than one" |
+| Deterministic statistics | Done | `tests/test_normalize.py`, `test_stats.py`, `test_skills.py`, `test_dedupe.py` |
+| Brief validator | Done and proven | `tests/test_brief_validation.py` (a model claiming 900 postings gets dropped and flagged) |
+| UI, phone and laptop | Done, screenshots captured | `docs/screenshots/`, taken from the running app |
+| Tests | 35 passing, no network, no keys | `python -m pytest tests -q` |
+| Evals | 6 cases, 22 assertions, all passing | `python evals/run_evals.py`, output in `docs/eval-output.txt` |
+| README, write-up, walkthrough script | Done | `README.md`, `WRITE-UP.md`, `docs/write-up.pdf`, `docs/walkthrough-script.md` |
+
+## What is NOT proven, in order of risk
+
+1. **The live model path has never run.** Every run so far used the deterministic stub (`app/llm.py: StubLLM`). Gemini's structured-output behaviour against the six Pydantic schemas (`RequestParse`, `ClarifyingQuestions`, `SearchPlan`, `BatchExtraction`, `BriefDraft`, plus the tool loop) is untested. Expect to fix a schema or two. This is the single biggest risk in the build.
+2. **The live jobs path has never run.** `AdzunaProvider` is written against their documented API but has never been called with a real key. Check pagination, `salary_is_predicted` handling, and the `where` parameter on a real response.
+3. **Nothing is deployed.** No public URL exists yet.
+4. **The two samples are fixture runs.** `samples/run-clear` and `samples/run-ambiguous` were produced on the synthetic India fixture with the stub model. Joveo's brief wants two sample runs; they should be re-made on live data before submission.
+
+## Config switches
+
+All in `.env` (see `.env.example`). Nothing in the graph changes between modes.
+
+| Variable | Values | Effect |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `google` \| `stub` | `google` uses Gemini via `langchain-google-genai`. With no key the app falls back to `stub` and says so on screen and in run notes |
+| `GOOGLE_API_KEY` | key | Required for the live model |
+| `LLM_MODEL` | e.g. `gemini-2.5-flash` | Model name |
+| `JOBS_PROVIDER` | `auto` \| `adzuna` \| `remotive` \| `fixture` | `auto` = Adzuna when keys exist, else the fixture dataset |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | from https://developer.adzuna.com/signup | Free, self-serve, instant |
+| `BATCH_SIZE` | default 20 | Postings per analysis batch |
+| `MIN_POSTINGS_FOR_ANALYSIS` | default 12 | Below this the fetch broadens |
+| `REQUIRE_PLAN_APPROVAL` | default `true` | The second pause |
+
+## The live re-run, in order
+
+```bash
+cd joveo-talent-market-scout
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # fill in GOOGLE_API_KEY, ADZUNA_APP_ID, ADZUNA_APP_KEY
+
+# 1. Smoke-test the live path on one request before anything else
+python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out /tmp/live-smoke
+```
+
+Read `/tmp/live-smoke/brief.md`. What to check: the summary is prose, not the stub's template; every insight cites a real posting count; the salary band matches `brief.json.compensation`. If a node fell back, `run_notes.assumptions` and `run_notes.warnings` say which one and why. Fix the schema or prompt, re-run.
+
+```bash
+# 2. Re-make both samples on live data (overwrite the fixture ones)
+python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/run-clear
+python scripts/run_cli.py --request "Engineer, Texas" \
+    --answers '{"q1": "Software engineer, backend", "q2": "Austin"}' \
+    --auto-approve-plan --out samples/run-ambiguous
+
+# 3. Re-run the tests and the evals (they use the stub, so they must still pass)
+python -m pytest tests -q && python evals/run_evals.py
+```
+
+## Re-taking the screenshots
+
+Start the app, then drive headless Chrome at the two widths. This is exactly how the current four were made:
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+
+shot() { google-chrome --headless --disable-gpu --no-sandbox --hide-scrollbars \
+  --window-size=$2 --virtual-time-budget=20000 --screenshot=$3 "$1"; }
+
+shot "http://127.0.0.1:8000/?sample=run-clear" "390,1750" docs/screenshots/phone-brief.png
+shot "http://127.0.0.1:8000/?sample=run-clear" "1280,1000" docs/screenshots/laptop-brief.png
+shot "http://127.0.0.1:8000/?request=Engineer%2C%20Texas&auto=1" "390,900" docs/screenshots/phone-clarify.png
+shot "http://127.0.0.1:8000/?request=Data%20Analyst%2C%20Bengaluru&auto=1" "1280,900" docs/screenshots/laptop-plan.png
+```
+
+Look at the PNGs before committing them. The header badges must no longer say "offline fixture data" or "stub model, no API key" once the keys are in, and if they still do, the keys are not being read.
+
+## Deploy
+
+Full checklist in `DEPLOY.md`. Short version: Render free tier is the best fit (a long-running Python process, which is what a checkpointed graph needs). Vercel is the wrong host here: serverless instances each get their own `MemorySaver`, so a paused run would not be resumable, and the free tier times out long before a batched analysis finishes.
+
+## Preflight result before any visibility change
+
+Scanned on 12 Dec 2026: the working tree and the full git history.
+
+- No API keys, tokens, private keys, `x-access-token` strings or vault paths anywhere in the tree or in history.
+- No `.env` committed; only `.env.example` with empty values.
+- The assessment PDF is **not** in the repo (Joveo's rules forbid committing it).
+- No personal identifiers (phone number, personal email, address) in code, docs or fixtures.
+- Commit author is `Vikash Gopalak <vikashgopalak@gmail.com>`. Public repos expose the commit email. If he wants to avoid that, enable "Keep my email addresses private" in GitHub settings and use the `@users.noreply.github.com` address for future commits; rewriting the existing four commits is possible but not necessary, since his GitHub profile already carries the account.
+- `data/fixtures/us_engineer.json` contains 60 real job descriptions recorded from public company job-board APIs on 12 Dec 2026, with the source noted inside the file. Public job-ad text, no personal data, attribution kept.
+- Repo size 3.1 MB, largest blob 383 KB.
+
+## The last steps, in order
+
+1. Live smoke test, fix whatever the real model trips on.
+2. Re-make both samples on live data; re-take the four screenshots.
+3. Deploy; put the live URL in the README; verify the URL opens cold.
+4. Only with his explicit yes: make the repo public (Joveo requires it).
+5. He records the 2-3 minute walkthrough using `docs/walkthrough-script.md`, and he sends the submission email with the repo link, the write-up and the video.
+6. He does the Tandem AI interview before 14 Dec 23:30.
+
+## Where things live
+
+```
+app/graph.py          the graph: nodes, edges, both pauses
+app/models.py         every Pydantic model and the typed state
+app/nodes/            one module per step, each a factory taking Deps
+app/analysis/         normalisation, dedupe, skills, statistics - no model calls
+app/providers.py      Adzuna, Remotive, Fixture behind one interface
+app/llm.py            GoogleLLM and StubLLM behind one interface
+app/tools/jobs_api.py the jobs search as a LangChain @tool
+app/main.py           FastAPI: start, resume, snapshot, brief downloads
+app/static/           the UI
+evals/                six scenarios with assertions
+samples/              the two required sample runs
+docs/                 build plan, write-up, walkthrough script, screenshots, eval output
+```
+
+## Gotchas worth knowing before editing
+
+- A node that contains `interrupt()` re-runs from its top on resume, so nothing with a side effect may sit above a pause. That is why `clarify_questions` and `clarify_pause` are separate nodes.
+- Resume payloads are always non-empty dicts; `None` is not a valid resume value.
+- A fresh run needs a fresh `thread_id`; reusing one merges through the reducers instead of resetting.
+- `MemorySaver` is per process. Two workers cannot see each other's threads.
+- Skill counts come from the model's per-batch extraction. If you change the extraction prompt, re-run `tests/test_skills.py` and the evals, because the counting contract is asserted there.
