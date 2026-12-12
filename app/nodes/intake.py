@@ -6,6 +6,7 @@ from typing import Any
 
 from ..deps import Deps
 from ..llm import LLMError
+from ..logging import get_logger, log_event
 from ..models import HiringRequest, RequestParse, ScoutState
 from ..prompts import INTAKE_SYSTEM
 
@@ -52,6 +53,7 @@ def make_intake_node(deps: Deps):
     def intake(state: ScoutState) -> dict[str, Any]:
         text = state.get("request_text", "")
         errors: list[str] = []
+        log = get_logger("node.intake")
         try:
             parsed = deps.llm.structured(system=INTAKE_SYSTEM, user=text, schema=RequestParse,
                                          context={"request_text": text})
@@ -69,6 +71,9 @@ def make_intake_node(deps: Deps):
             if cleaned and cleaned.lower() not in {existing.lower() for existing in ambiguities}:
                 ambiguities.append(cleaned)
 
+        log_event(log, "node.intake", run_id=state.get("run_id"), stage="intake",
+                  outcome="fallback" if errors else "model",
+                  detail=f"role={request.role!r} location={request.location!r} ambiguities={len(ambiguities[:3])}")
         return {
             "request": request.model_dump(),
             "ambiguities": ambiguities[:3],

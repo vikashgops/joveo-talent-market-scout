@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -36,6 +37,7 @@ def main() -> int:
 
     deps = Deps.build(settings)
     graph = build_graph(deps, MemorySaver())
+    started = time.perf_counter()
     config = {"configurable": {"thread_id": "cli-" + args.request[:24].replace(" ", "-").replace(",", "")}}
 
     state = graph.invoke({"request_text": args.request, "run_id": config["configurable"]["thread_id"]}, config)
@@ -59,6 +61,24 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "request.txt").write_text(args.request + "\n")
     (out / "questions.json").write_text(json.dumps(asked, indent=2))
+    elapsed = time.perf_counter() - started
+    usage = getattr(deps.llm, "usage_summary", lambda: {})()
+    meta = {
+        "request": args.request,
+        "llm_provider": settings.llm_provider,
+        "llm_model": settings.llm_model if settings.llm_provider == "google" else "stub",
+        "jobs_provider": deps.provider.name,
+        "batch_size": settings.batch_size,
+        "wall_seconds": round(elapsed, 1),
+        "llm_calls": usage.get("calls"),
+        "tokens_in": usage.get("tokens_in"),
+        "tokens_out": usage.get("tokens_out"),
+        "tokens_total": usage.get("tokens_total"),
+        "postings_analysed": (state.get("brief") or {}).get("run_notes", {}).get("postings_analysed"),
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "run-meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     if state.get("brief"):
         (out / "brief.json").write_text(json.dumps(state["brief"], indent=2))
         (out / "brief.md").write_text(state.get("brief_markdown", ""))
@@ -66,6 +86,8 @@ def main() -> int:
         print(f"saved {out} · {notes.get('postings_analysed')} postings · {len(state['brief'].get('insights', []))} insights")
     else:
         print(f"did not finish; state: {state.get('stage')}")
+    print(f"{meta['llm_model']} · {meta['jobs_provider']} · {elapsed:.1f}s · "
+          f"{usage.get('tokens_total') or 0} tokens · {usage.get('calls') or 0} model calls")
     return 0
 
 

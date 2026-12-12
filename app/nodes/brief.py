@@ -14,10 +14,12 @@ from typing import Any
 from ..analysis.stats import MIN_POSTINGS_FOR_BAND, confidence_for, salary_band_text
 from ..deps import Deps
 from ..llm import LLMError
+from ..logging import get_logger, log_event
 from ..models import (AnswerRecord, Brief, BriefDraft, FinalInsight, HiringRequest, Insight,
                       RunNotes, ScoutState, SearchPlan)
 from ..prompts import BRIEF_SYSTEM
 from ..render import render_markdown
+from .common import short
 
 
 def _numbers_in(value: Any) -> set[float]:
@@ -30,6 +32,24 @@ def _numbers_in(value: Any) -> set[float]:
             found |= _numbers_in(item)
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
         found.add(float(value))
+    return found
+
+
+def _numbers_in_keys(value: Any) -> set[float]:
+    """Numbers carried by key names, e.g. ``posted_last_7_days`` or ``p25``.
+
+    A brief may legitimately say "the last 7 days" or "25th percentile"; those
+    numbers live in the statistic's name rather than in its value.
+    """
+    found: set[float] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            for match in re.finditer(r"\d+", str(key)):
+                found.add(float(match.group(0)))
+            found |= _numbers_in_keys(item)
+    elif isinstance(value, list):
+        for item in value:
+            found |= _numbers_in_keys(item)
     return found
 
 
@@ -46,7 +66,7 @@ def _numbers_in_text(text: str) -> list[float]:
 def _allowed_numbers(*payloads: Any) -> set[float]:
     allowed: set[float] = set()
     for payload in payloads:
-        for number in _numbers_in(payload):
+        for number in _numbers_in(payload) | _numbers_in_keys(payload):
             allowed.add(number)
             allowed.add(round(number))
             allowed.add(round(number * 100, 2))    # a 0-1 share written as a percentage
@@ -156,7 +176,7 @@ def make_brief_node(deps: Deps):
             postings_analysed=pool,
             broaden_attempts=int(state.get("broaden_attempts", 0)),
             provider=state.get("fetch_stats", {}).get("provider", deps.provider.name),
-            assumptions=[note for note in state.get("errors", []) if note][:10],
+            assumptions=[short(note) for note in state.get("errors", []) if note][:10],
             warnings=warnings[:12],
         )
 
@@ -178,6 +198,9 @@ def make_brief_node(deps: Deps):
             run_notes=notes,
         )
 
+        log_event(get_logger("node.brief"), "node.brief", run_id=state.get("run_id"), stage="done",
+                  postings=pool, outcome="ok" if insights else "no_insights",
+                  detail=f"insights={len(insights)} warnings={len(warnings)}")
         return {"brief": brief.model_dump(), "brief_markdown": render_markdown(brief), "stage": "done"}
 
     return write_brief

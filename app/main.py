@@ -23,15 +23,22 @@ from starlette.concurrency import run_in_threadpool
 from .config import Settings
 from .deps import Deps
 from .graph import build_graph
+from .logging import configure_logging, get_logger, log_event
 from .providers import provider_status
 
 BASE_DIR = Path(__file__).resolve().parent
 SAMPLES_DIR = BASE_DIR.parent / "samples"
 
 settings = Settings.load()
+configure_logging(settings.log_level, settings.log_format)
+log = get_logger("app")
 deps = Deps.build(settings)
 checkpointer = MemorySaver()
 graph = build_graph(deps, checkpointer)
+
+# One startup line that says what this process is actually running, so a deploy
+# problem ("the host still has no key") is visible without opening the app.
+log_event(log, "app.startup", outcome="ready", **settings.describe())
 
 app = FastAPI(title="Talent Market Scout Agent", version="1.0.0")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
@@ -94,15 +101,19 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> JSONResponse:
+    usage = getattr(deps.llm, "usage_summary", None)
     return JSONResponse({
         "ok": True,
         "llm_provider": settings.llm_provider,
         "llm_model": settings.llm_model,
         "llm_stub_reason": settings.llm_stub_reason,
+        "llm_usage": usage() if callable(usage) else {},
         "jobs": provider_status(settings),
         "plan_approval_pause": settings.require_plan_approval,
         "batch_size": settings.batch_size,
         "min_postings_for_analysis": settings.min_postings_for_analysis,
+        "max_postings": settings.max_postings,
+        "runs_in_memory": len(RUNS),
     })
 
 
@@ -111,12 +122,18 @@ async def start_run(body: StartRequest) -> JSONResponse:
     run_id = f"run-{uuid.uuid4().hex[:12]}"
     RUNS[run_id] = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "request_text": body.request_text}
+    log_event(log, "run.start", run_id=run_id, detail=f"request_chars={len(body.request_text)}")
     try:
         await run_in_threadpool(graph.invoke, {"request_text": body.request_text, "run_id": run_id},
                                 _config(run_id))
     except Exception as exc:  # noqa: BLE001 - the UI needs a readable failure, not a 500 page
+        log_event(log, "run.failed", level=40, run_id=run_id, outcome="error",
+                  reason=type(exc).__name__, detail=str(exc)[:300])
         raise HTTPException(status_code=500, detail=f"run failed: {type(exc).__name__}: {exc}") from exc
-    return JSONResponse(_snapshot(run_id))
+    snapshot = _snapshot(run_id)
+    log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
+              stage=snapshot["stage"], postings=snapshot["postings_found"])
+    return JSONResponse(snapshot)
 
 
 @app.post("/api/runs/{run_id}/resume")
@@ -125,11 +142,17 @@ async def resume_run(run_id: str, body: ResumeRequest) -> JSONResponse:
         raise HTTPException(status_code=404, detail="unknown run")
     if not body.payload:
         raise HTTPException(status_code=400, detail="resume payload must not be empty")
+    log_event(log, "run.resume", run_id=run_id, detail=f"keys={','.join(sorted(body.payload))}")
     try:
         await run_in_threadpool(graph.invoke, Command(resume=body.payload), _config(run_id))
     except Exception as exc:  # noqa: BLE001
+        log_event(log, "run.resume_failed", level=40, run_id=run_id, outcome="error",
+                  reason=type(exc).__name__, detail=str(exc)[:300])
         raise HTTPException(status_code=500, detail=f"resume failed: {type(exc).__name__}: {exc}") from exc
-    return JSONResponse(_snapshot(run_id))
+    snapshot = _snapshot(run_id)
+    log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
+              stage=snapshot["stage"], postings=snapshot["postings_found"])
+    return JSONResponse(snapshot)
 
 
 @app.get("/api/runs/{run_id}")

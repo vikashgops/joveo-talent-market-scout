@@ -3,6 +3,12 @@
 Two implementations behind one small interface: the real Gemini client and a
 deterministic stub used by tests and by offline runs. Nodes depend on the
 interface, so a test never needs a key and never needs the network.
+
+The live client is deliberately boring about failure: one bounded request
+timeout, a small number of transport retries, one repair attempt when the model's
+answer does not validate, and then an ``LLMError`` that names what went wrong.
+Every call logs one structured line with the model, the latency and the token
+count, so a live failure is diagnosable from the host's logs alone.
 """
 from __future__ import annotations
 
@@ -13,6 +19,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel
 
 from .config import Settings
+from .logging import get_logger, log_event, timed
 
 
 class LLMError(RuntimeError):
@@ -27,6 +34,18 @@ class LLMClient(Protocol):
                   context: dict[str, Any] | None = None, max_rounds: int = 3) -> dict[str, Any]: ...
 
 
+def _usage_from(message: Any) -> dict[str, int]:
+    """Token counts from a LangChain message, or zeros when the provider omits them."""
+    raw = getattr(message, "usage_metadata", None) or {}
+    if not raw:
+        raw = (getattr(message, "response_metadata", None) or {}).get("usage_metadata", {}) or {}
+    return {
+        "tokens_in": int(raw.get("input_tokens") or 0),
+        "tokens_out": int(raw.get("output_tokens") or 0),
+        "tokens_total": int(raw.get("total_tokens") or 0),
+    }
+
+
 class GoogleLLM:
     """Gemini through langchain-google-genai, with one repair attempt."""
 
@@ -36,30 +55,92 @@ class GoogleLLM:
         if not settings.google_api_key:
             raise LLMError("GOOGLE_API_KEY is not set")
         self.settings = settings
+        self.log = get_logger("llm")
+        self.usage: dict[str, int] = {"calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_total": 0}
         self.model = ChatGoogleGenerativeAI(
             model=settings.llm_model,
             google_api_key=settings.google_api_key,
             temperature=settings.llm_temperature,
+            timeout=settings.llm_timeout,
+            max_retries=settings.llm_max_retries,
         )
 
+    # -- usage -----------------------------------------------------------
+    def _record_usage(self, usage: dict[str, int]) -> None:
+        self.usage["calls"] += 1
+        for key in ("tokens_in", "tokens_out", "tokens_total"):
+            self.usage[key] += usage.get(key, 0)
+
+    def usage_summary(self) -> dict[str, int]:
+        return dict(self.usage)
+
+    # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
                    context: dict[str, Any] | None = None) -> BaseModel:
         from langchain_core.messages import HumanMessage, SystemMessage
 
-        runnable = self.model.with_structured_output(schema)
+        runnable = self.model.with_structured_output(schema, include_raw=True)
         messages = [SystemMessage(content=system), HumanMessage(content=user)]
-        try:
-            return runnable.invoke(messages)
-        except Exception as first_error:  # malformed output, validation error, transport
+        before = dict(self.usage)
+        with timed(self.log, "llm.structured", model=self.settings.llm_model,
+                   node=schema.__name__) as extra:
+            try:
+                result = runnable.invoke(messages)
+                parsed, failure = self._parsed(result, schema)
+                if parsed is not None:
+                    extra["attempt"] = 1
+                    self._log_tokens(extra, before)
+                    return parsed
+                first_error = failure
+            except Exception as exc:  # transport, timeout, provider rejection
+                first_error = exc
+
+            extra["attempt"] = 2
             repair = (
                 f"{user}\n\nYour previous answer failed validation with: {first_error}.\n"
                 f"Return a valid object matching the schema. No prose, no markdown fences."
             )
             try:
-                return runnable.invoke([SystemMessage(content=system), HumanMessage(content=repair)])
+                result = runnable.invoke([SystemMessage(content=system), HumanMessage(content=repair)])
+                parsed, failure = self._parsed(result, schema)
+                if parsed is not None:
+                    extra["outcome"] = "repaired"
+                    self._log_tokens(extra, before)
+                    return parsed
+                raise LLMError(f"{type(failure).__name__}: {failure}")
+            except LLMError:
+                raise
             except Exception as second_error:
+                extra["outcome"] = "error"
+                extra["reason"] = type(second_error).__name__
+                self._log_tokens(extra, before)
                 raise LLMError(f"{type(second_error).__name__}: {second_error}") from second_error
 
+    def _log_tokens(self, extra: dict[str, Any], before: dict[str, int]) -> None:
+        """Put this call's token counts on the log line, not just the run total."""
+        extra["tokens_in"] = self.usage["tokens_in"] - before.get("tokens_in", 0)
+        extra["tokens_out"] = self.usage["tokens_out"] - before.get("tokens_out", 0)
+        extra["tokens_total"] = self.usage["tokens_total"] - before.get("tokens_total", 0)
+
+    def _parsed(self, result: Any, schema: type[BaseModel]) -> tuple[BaseModel | None, Exception | None]:
+        """Unwrap ``include_raw`` output: (parsed model, None) or (None, the reason)."""
+        if isinstance(result, dict) and "parsed" in result:
+            raw = result.get("raw")
+            usage = _usage_from(raw)
+            self._record_usage(usage)
+            if result.get("parsing_error"):
+                return None, result["parsing_error"]
+            parsed = result.get("parsed")
+            if parsed is None:
+                return None, ValueError(f"model returned no object matching {schema.__name__}")
+            return parsed, None
+        if isinstance(result, BaseModel):
+            self._record_usage({})
+            return result, None
+        self._record_usage({})
+        return None, ValueError(f"unexpected structured-output type {type(result).__name__}")
+
+    # -- tools -----------------------------------------------------------
     def tool_loop(self, *, system: str, user: str, tools: list[Any],
                   context: dict[str, Any] | None = None, max_rounds: int = 3) -> dict[str, Any]:
         from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
@@ -72,36 +153,44 @@ class GoogleLLM:
         errors: list[str] = []
         rounds = 0
 
-        while rounds < max_rounds:
-            rounds += 1
-            try:
-                reply = bound.invoke(messages)
-            except Exception as exc:
-                errors.append(f"model call failed: {type(exc).__name__}: {exc}")
-                break
-            messages.append(reply)
-            tool_calls = getattr(reply, "tool_calls", None) or []
-            if not tool_calls:
-                break
-            for call in tool_calls:
-                tool = by_name.get(call.get("name"))
-                if tool is None:
-                    errors.append(f"model asked for unknown tool {call.get('name')}")
-                    continue
+        with timed(self.log, "llm.tool_loop", model=self.settings.llm_model) as extra:
+            while rounds < max_rounds:
+                rounds += 1
                 try:
-                    result = tool.invoke(call.get("args") or {})
+                    reply = bound.invoke(messages)
                 except Exception as exc:
-                    errors.append(f"tool {call.get('name')} failed: {type(exc).__name__}: {exc}")
-                    messages.append(ToolMessage(content=f"error: {exc}", tool_call_id=call.get("id", "")))
-                    continue
-                postings.extend(result.get("postings", []))
-                queries.extend(result.get("queries", []))
-                errors.extend(result.get("errors", []))
-                messages.append(ToolMessage(
-                    content=json.dumps({"returned": result.get("count", 0),
-                                        "notes": result.get("notes", [])[:3]}),
-                    tool_call_id=call.get("id", ""),
-                ))
+                    errors.append(f"model call failed: {type(exc).__name__}: {exc}")
+                    extra["outcome"] = "error"
+                    extra["reason"] = type(exc).__name__
+                    break
+                self._record_usage(_usage_from(reply))
+                messages.append(reply)
+                tool_calls = getattr(reply, "tool_calls", None) or []
+                if not tool_calls:
+                    break
+                for call in tool_calls:
+                    tool = by_name.get(call.get("name"))
+                    if tool is None:
+                        errors.append(f"model asked for unknown tool {call.get('name')}")
+                        continue
+                    try:
+                        result = tool.invoke(call.get("args") or {})
+                    except Exception as exc:
+                        errors.append(f"tool {call.get('name')} failed: {type(exc).__name__}: {exc}")
+                        messages.append(ToolMessage(content=f"error: {exc}", tool_call_id=call.get("id", "")))
+                        continue
+                    postings.extend(result.get("postings", []))
+                    queries.extend(result.get("queries", []))
+                    errors.extend(result.get("errors", []))
+                    messages.append(ToolMessage(
+                        content=json.dumps({"returned": result.get("count", 0),
+                                            "notes": result.get("notes", [])[:3]}),
+                        tool_call_id=call.get("id", ""),
+                    ))
+            extra["attempt"] = rounds
+            extra["postings"] = len(postings)
+            if not postings and extra.get("outcome") == "ok":
+                extra["outcome"] = "empty"
         return {"postings": postings, "queries": queries, "errors": errors, "rounds": rounds}
 
 
@@ -115,6 +204,10 @@ class StubLLM:
 
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.log = get_logger("llm")
+
+    def usage_summary(self) -> dict[str, int]:
+        return {"calls": len(self.calls), "tokens_in": 0, "tokens_out": 0, "tokens_total": 0}
 
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
@@ -125,6 +218,7 @@ class StubLLM:
         context = context or {}
         name = schema.__name__
         self.calls.append(name)
+        log_event(self.log, "llm.structured", model="stub", node=name, outcome="stub")
 
         if name == "RequestParse":
             text = context.get("request_text", "")
@@ -234,6 +328,7 @@ class StubLLM:
         postings: list[dict[str, Any]] = []
         queries: list[str] = []
         errors: list[str] = []
+        log_event(self.log, "llm.tool_loop", model="stub", outcome="stub")
         for title in (plan.get("title_variants") or [plan.get("role", "Analyst")])[:3]:
             try:
                 result = tool.invoke({

@@ -11,6 +11,7 @@ from typing import Any
 from langchain_core.tools import tool
 
 from ..config import Settings
+from ..logging import get_logger, log_event
 from ..providers import JobProvider
 
 
@@ -30,6 +31,7 @@ def build_search_jobs(provider: JobProvider, settings: Settings):
         Returns the postings, the queries actually run, and any provider warnings.
         """
         capped = max(5, min(int(limit or 100), settings.max_postings))
+        log = get_logger("provider")
         result = provider.search(
             titles=[t for t in titles if t] or [""],
             location=location or "",
@@ -37,6 +39,10 @@ def build_search_jobs(provider: JobProvider, settings: Settings):
             days=max(1, min(int(days or 30), 180)),
             limit=capped,
         )
+        log_event(log, "provider.search", provider=provider.name, postings=len(result.postings),
+                  outcome="ok" if result.postings else "empty",
+                  detail=(f"titles={len(titles)} location={location or country} "
+                          f"days={days} limit={capped} errors={len(result.errors)}"))
         return {
             "provider": provider.name,
             "count": len(result.postings),

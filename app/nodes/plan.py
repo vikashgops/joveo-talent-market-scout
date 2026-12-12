@@ -6,6 +6,7 @@ from typing import Any
 from ..analysis.normalize import country_for_location
 from ..deps import Deps
 from ..llm import LLMError
+from ..logging import get_logger, log_event
 from ..models import HiringRequest, ScoutState, SearchPlan
 from ..prompts import PLAN_SYSTEM
 
@@ -29,6 +30,7 @@ def make_plan_node(deps: Deps):
         request = state.get("request", {})
         country = country_for_location(request.get("location", ""), deps.settings.default_country)
         errors: list[str] = []
+        log = get_logger("node.plan")
         try:
             plan = deps.llm.structured(
                 system=PLAN_SYSTEM,
@@ -51,6 +53,10 @@ def make_plan_node(deps: Deps):
         if not plan.title_variants:
             plan.title_variants = [request.get("role") or "Analyst"]
 
+        log_event(log, "node.plan", run_id=state.get("run_id"), stage="planned",
+                  outcome="fallback" if errors else "model",
+                  detail=(f"country={plan.country_code} variants={len(plan.title_variants)} "
+                          f"target={plan.target_postings} days={plan.date_range_days}"))
         return {"search_plan": plan.model_dump(), "stage": "planned", "errors": errors}
 
     return plan_search

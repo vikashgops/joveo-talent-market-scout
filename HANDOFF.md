@@ -20,13 +20,34 @@ Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo
 | Tests | 35 passing, no network, no keys | `python -m pytest tests -q` |
 | Evals | 6 cases, 22 assertions, all passing | `python evals/run_evals.py`, output in `docs/eval-output.txt` |
 | README, write-up, walkthrough script | Done | `README.md`, `WRITE-UP.md`, `docs/write-up.pdf`, `docs/walkthrough-script.md` |
+| Live model path (Gemini) | **Proven on the fixture dataset**, 13 Dec | `docs/performance.md`; run logs in `samples/*/run-meta.json` |
+| Structured logging | Done | `app/logging.py`; one JSON line per node, model call and provider call |
+| Startup config validation | Done | `app/config.py` (`ConfigError`), `scripts/check_config.py`, `tests/test_config.py` |
+| CI | Done | `.github/workflows/ci.yml` runs tests, evals and the config check on every push |
 
 ## What is NOT proven, in order of risk
 
-1. **The live model path has never run.** Every run so far used the deterministic stub (`app/llm.py: StubLLM`). Gemini's structured-output behaviour against the six Pydantic schemas (`RequestParse`, `ClarifyingQuestions`, `SearchPlan`, `BatchExtraction`, `BriefDraft`, plus the tool loop) is untested. Expect to fix a schema or two. This is the single biggest risk in the build.
-2. **The live jobs path has never run.** `AdzunaProvider` is written against their documented API but has never been called with a real key. Check pagination, `salary_is_predicted` handling, and the `where` parameter on a real response.
-3. **Nothing is deployed.** No public URL exists yet.
-4. **The two samples are fixture runs.** `samples/run-clear` and `samples/run-ambiguous` were produced on the synthetic India fixture with the stub model. Joveo's brief wants two sample runs; they should be re-made on live data before submission.
+1. **The live jobs path has never run.** `AdzunaProvider` is written against their documented API but has never been called with a real key. Check pagination, `salary_is_predicted` handling, and the `where` parameter on a real response.
+2. **Nothing is deployed.** No public URL exists yet.
+3. **The two samples are fixture runs.** `samples/run-clear` and `samples/run-ambiguous` were produced on the synthetic India fixture. The live model now works (see below), but the samples were not re-made with it, and no run has used live Adzuna postings. Re-make both once the keys are in.
+
+### Two bugs the first live run found (both fixed on 13 Dec)
+
+- **The default model was retired.** `LLM_MODEL=gemini-2.5-flash` returns 404 "no longer available to new users" for a new API key. Every node fell back to the stub, so a "live" run would have produced stub prose with live badges. Default is now `gemini-3.5-flash`. `gemini-flash-latest` was also tried and did not answer within 30-50s in two probes, so it is not used.
+- **The analysis prompt never contained the postings.** `analyse_batch` passed the posting text in `context`, which only the stub reads; the live model was asked to "extract skills for 20 postings" with no postings in the prompt, and returned nothing. Skills were empty and the brief said "no skill met the reporting floor". Fixed by serialising the postings into the user message (`app/nodes/analyse.py`). After the fix: skills extracted for 17 of 17 postings, 4 insights, 0 validator warnings.
+
+## Live model path: what was actually run and measured (13 Dec)
+
+Fixture job data, live Gemini `gemini-3.5-flash`, `python scripts/run_cli.py --auto-approve-plan`:
+
+| Run | Postings | Wall time | Model calls | Tokens |
+| --- | --- | --- | --- | --- |
+| before the analysis fix | 20 | 29.2 s | 7 | 7,981 |
+| after the analysis fix | 17 | 35.5 s | 5 | 10,540 |
+
+Per-call latency on the same model: intake 2.2-5.0 s, plan 2.5-3.0 s, one 17-posting batch 17.3 s, brief 7.9 s, tool loop 4.2-5.9 s for two rounds. Full table and the per-posting token split are in `docs/performance.md`.
+
+**Free-tier quota is the thing to watch.** The key used for these probes is a free-tier key, and it hit `RESOURCE_EXHAUSTED`: 20 generate-content requests per day per model. One full run costs 5-7 requests, so a free key allows about three runs a day. For a link a reviewer will open, the key must be in a project with billing enabled (the per-token cost of a run at these numbers is a fraction of a cent). The app degrades honestly when the quota runs out: the run continues with what it has and the 429 lands in the run notes, which is what happened in the run above.
 
 ## Config switches
 
@@ -36,7 +57,8 @@ All in `.env` (see `.env.example`). Nothing in the graph changes between modes.
 | --- | --- | --- |
 | `LLM_PROVIDER` | `google` \| `stub` | `google` uses Gemini via `langchain-google-genai`. With no key the app falls back to `stub` and says so on screen and in run notes |
 | `GOOGLE_API_KEY` | key | Required for the live model |
-| `LLM_MODEL` | e.g. `gemini-2.5-flash` | Model name |
+| `LLM_MODEL` | `gemini-3.5-flash` (default) | Model name. `gemini-2.5-flash` is retired for new keys |
+| `LLM_TIMEOUT` / `LLM_MAX_RETRIES` | 60 / 2 | Per-request timeout and transport retries before a node falls back |
 | `JOBS_PROVIDER` | `auto` \| `adzuna` \| `remotive` \| `fixture` | `auto` = Adzuna when keys exist, else the fixture dataset |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | from https://developer.adzuna.com/signup | Free, self-serve, instant |
 | `BATCH_SIZE` | default 20 | Postings per analysis batch |
@@ -50,6 +72,9 @@ cd joveo-talent-market-scout
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env      # fill in GOOGLE_API_KEY, ADZUNA_APP_ID, ADZUNA_APP_KEY
+
+# 0. Prove the keys and the model name before spending a run on them
+python scripts/check_config.py --ping
 
 # 1. Smoke-test the live path on one request before anything else
 python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out /tmp/live-smoke

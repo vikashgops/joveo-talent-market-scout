@@ -45,5 +45,11 @@ def sort_recent(postings: list[Posting]) -> list[Posting]:
     return sorted(postings, key=key, reverse=True)
 
 
+def short(text: str, limit: int = 240) -> str:
+    """One line, capped. Provider errors arrive as multi-kilobyte JSON blobs."""
+    collapsed = " ".join(str(text or "").split())
+    return collapsed if len(collapsed) <= limit else collapsed[: limit - 3].rstrip() + "..."
+
+
 def chunks(items: list, size: int) -> list[list]:
     return [items[index:index + size] for index in range(0, len(items), size)]

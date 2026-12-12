@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests and evals (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Compile
+        run: python -m compileall -q app scripts evals
+
+      # No keys and no network: the suite runs on the deterministic stub and the
+      # recorded fixture, which is the whole point of keeping the model and the
+      # provider behind interfaces.
+      - name: Tests
+        run: python -m pytest tests -q
+
+      - name: Evals
+        run: python evals/run_evals.py
+
+      - name: Config check (offline profile)
+        run: LLM_PROVIDER=stub JOBS_PROVIDER=fixture python scripts/check_config.py
+
+      - name: Config check rejects a bad environment
+        run: |
+          if BATCH_SIZE=lots python scripts/check_config.py; then
+            echo "expected a non-zero exit for BATCH_SIZE=lots"; exit 1
+          else
+            echo "rejected as expected"
+          fi

@@ -5,9 +5,10 @@ from typing import Any
 
 from ..analysis.dedupe import dedupe
 from ..deps import Deps
+from ..logging import get_logger, log_event
 from ..models import FetchStats, Posting, ScoutState
 from ..prompts import FETCH_SYSTEM
-from .common import filter_relevant, sort_recent
+from .common import filter_relevant, short, sort_recent
 
 
 def make_fetch_node(deps: Deps):
@@ -15,6 +16,7 @@ def make_fetch_node(deps: Deps):
         plan = state.get("search_plan", {})
         request = state.get("request", {})
         errors: list[str] = []
+        log = get_logger("node.fetch")
 
         run = deps.llm.tool_loop(
             system=FETCH_SYSTEM,
@@ -42,9 +44,14 @@ def make_fetch_node(deps: Deps):
             postings_kept=len(kept),
             provider=deps.provider.name,
             provider_notes=[],
-            errors=errors[:8],
+            errors=[short(error) for error in errors[:8]],
             broaden_attempts=state.get("broaden_attempts", 0),
         )
+        log_event(log, "node.fetch", run_id=state.get("run_id"), stage="fetched",
+                  provider=deps.provider.name, postings=len(kept),
+                  outcome="ok" if kept else "empty",
+                  detail=(f"raw={len(raw)} duplicates={duplicates} irrelevant={irrelevant} "
+                          f"errors={len(errors)} broaden_attempts={state.get('broaden_attempts', 0)}"))
         return {
             "postings": [posting.model_dump() for posting in kept],
             "fetch_stats": stats.model_dump(),
