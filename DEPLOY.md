@@ -6,7 +6,7 @@ The agent pauses mid-run and resumes later, which needs a process that keeps its
 
 ## What actually happened when this was attempted (13 Dec 2026, 02:20 IST)
 
-The repo is public, so a deploy needs only a host account, no GitHub app install.
+The repo is **private until the final go-ahead**, so a host has to be given access to it: either install the host's GitHub app on this one repository (Render's normal connect flow), or flip the repo public for the deploy and back to private after. A public-repo deploy by URL only works while the repo is public.
 
 Three routes were tried and each stopped at something the agent must not do on his behalf:
 
@@ -21,7 +21,7 @@ Nothing was created: no Render account, no OAuth grant, no GitHub app install, n
 **Option 1 (recommended, also fixes the security problem).**
 1. github.com/settings/password, set a new password.
 2. dashboard.render.com/register, click **GitHub**, authorise Render.
-3. Then: New Web Service, **Public Git repository**, paste `https://github.com/vikashgops/joveo-talent-market-scout`, runtime Python 3, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, add the env vars below, health check `/api/health`.
+3. Then: New Web Service, connect the **private** repo (Render installs its GitHub app on that one repository), runtime Python 3, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, add the env vars below, health check `/api/health`.
 
 **Option 2 (no GitHub involvement).** dashboard.render.com/register with his email, solve the one captcha, click the link in the verification email, then the same steps as above.
 

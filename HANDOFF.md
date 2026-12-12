@@ -2,7 +2,9 @@
 
 Written 12 Dec 2026 for whoever picks this up next. Read this before touching anything.
 
-Repo: https://github.com/vikashgops/joveo-talent-market-scout (private, branch `main`).
+Repo: https://github.com/vikashgops/joveo-talent-market-scout (branch `main`).
+
+**Visibility: private.** He asked for it private while the build continues; it goes public only when everything is final and he says so. Joveo requires a public repo at submission, so the flip is one of the last steps, and `DEPLOY.md` notes what a private repo means for the host.
 Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo's Tandem product, recorded and transcribed) is due **14 Dec 23:30 IST**. He submits himself.
 
 ## What is done and proven
