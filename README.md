@@ -85,7 +85,7 @@ Open http://127.0.0.1:8000.
 
 **Keys**
 
-- `GOOGLE_API_KEY` for Gemini (any LangChain-compatible provider works, see `app/llm.py`).
+- `GOOGLE_API_KEY` for Gemini. `app/llm.py` holds two implementations behind one interface, the Google client and a deterministic stub; a different provider is one more class there and nothing else changes.
 - `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` from https://developer.adzuna.com/signup (free, self-serve).
 
 With no keys the app still runs: it falls back to a deterministic stub model and a recorded fixture dataset, and says so on screen and in the brief's run notes. That is deliberate, so the app can be reviewed without anyone's credentials.
@@ -155,4 +155,4 @@ Every number in the brief has a written rule behind it.
 - **Posted pay is not measured wages.** About 14% of US online postings disclose any pay, ranges average 28% of their midpoint, and posted wages run high in low-wage occupations and low in high-wage ones. The brief says so on every page.
 - **One country per request.** Adzuna takes the country as a path segment, so a multi-country search would need one call per country.
 - **No long-term memory.** A `Store` that remembers currency and location preferences across runs is the obvious next step and is not built.
-- **The fixture dataset is synthetic.** `data/fixtures/in_data_analyst.json` exists so the app runs without a jobs key. It is labelled as a fixture in every brief it produces.
+- **The fixtures are labelled, and one of them is synthetic.** `data/fixtures/in_data_analyst.json` is hand-built so the app runs without a jobs key; `data/fixtures/us_engineer.json` is 60 real postings recorded from public company job boards on 12 Dec 2026, with the source noted inside the file. Both are labelled as fixtures in every brief they produce.
