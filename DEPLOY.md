@@ -4,6 +4,29 @@
 
 The agent pauses mid-run and resumes later, which needs a process that keeps its checkpointer between two HTTP requests. On Vercel each request may land on a different instance, so `MemorySaver` would be empty and the resume would fail; the free tier also caps execution time well below a batched analysis. Render (or Hugging Face Spaces) runs one long-lived Python process, which is the shape this app needs.
 
+## What actually happened when this was attempted (13 Dec 2026, 02:20 IST)
+
+The repo is public, so a deploy needs only a host account, no GitHub app install.
+
+Three routes were tried and each stopped at something the agent must not do on his behalf:
+
+1. **Render signup with GitHub.** The stored GitHub password was accepted and GitHub then forced a password update: "You are accessing GitHub with a weak or compromised password." The password was **not** reset, because a reset replaces his credential and signs him out of his own sessions. He should change that password himself regardless, and check 2FA.
+2. **Render signup with email.** The form requires a password plus an hCaptcha challenge, then email verification. Stopped rather than leave a half-made account; the temporary vault entry was deleted.
+3. **Render signup with Google.** Lands on Google's sign-in page and there is no Google account password in the vault.
+
+Nothing was created: no Render account, no OAuth grant, no GitHub app install, no password change.
+
+### The shortest path from here
+
+**Option 1 (recommended, also fixes the security problem).**
+1. github.com/settings/password, set a new password.
+2. dashboard.render.com/register, click **GitHub**, authorise Render.
+3. Then: New Web Service, **Public Git repository**, paste `https://github.com/vikashgops/joveo-talent-market-scout`, runtime Python 3, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, add the env vars below, health check `/api/health`.
+
+**Option 2 (no GitHub involvement).** dashboard.render.com/register with his email, solve the one captcha, click the link in the verification email, then the same steps as above.
+
+**Option 3 (Hugging Face Spaces).** huggingface.co/join, new Space, SDK **Docker**, upload this repo; the `Dockerfile` is already in the repo and listens on 7860. Add the same env vars as Space secrets.
+
 ## Option A: Render, free web service
 
 **What it needs from him:** a Render account signed in with GitHub (free, no card), and permission to connect the `joveo-talent-market-scout` repo.
