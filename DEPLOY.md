@@ -62,10 +62,18 @@ Nothing was created: no Render account, no OAuth grant, no GitHub app install, n
 
 ## Before you set the environment variables
 
-- **Enable billing on the Google Cloud project the Gemini key belongs to.** The
-  free tier allows 20 requests per day per model and one run costs 5 to 7, so a
-  free key lets a reviewer make about three runs before the app starts degrading.
+- **Know the model quota, and decide what you want.** A free-tier Gemini key
+  allows 20 generate-content requests per day per model, and one run costs 5 to 7
+  of them, so a free key gives a reviewer about three runs before steps start
+  falling back. On the paid tier the measured 10,500-token run costs a fraction
+  of a cent. Whether to attach billing is your call, not a step this checklist
+  can make for you; the app is honest either way, because a refused call lands in
+  the run notes and puts a "Degraded run" banner on the brief.
 - `LLM_MODEL=gemini-3.5-flash`. `gemini-2.5-flash` returns 404 for a new key.
+- **The repo is private and stays private until he says otherwise.** A host must
+  therefore be given access to the private repo (Render's GitHub app installed on
+  this one repository, or a Docker build pushed from a machine that has it),
+  never a deploy-by-URL that needs a public repo.
 - Run `python scripts/check_config.py --ping` on the host (or locally with the
   same variables) before opening the URL: it proves the key, the model name and
   the provider wiring in one call.

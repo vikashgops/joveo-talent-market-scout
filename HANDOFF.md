@@ -4,7 +4,9 @@ Written 12 Dec 2026 for whoever picks this up next. Read this before touching an
 
 Repo: https://github.com/vikashgops/joveo-talent-market-scout (branch `main`).
 
-**Visibility: private.** He asked for it private while the build continues; it goes public only when everything is final and he says so. Joveo requires a public repo at submission, so the flip is one of the last steps, and `DEPLOY.md` notes what a private repo means for the host.
+**Visibility: private, and it stays private.** His instruction on 13 Dec 2026, 02:23, was "abhi private krke build kro". It goes public only when he says so in those words; nothing in this repo should assume a public deploy, so a host has to be given access to the private repo (see `DEPLOY.md`). Joveo requires a public repo at submission, so the flip is one of the last steps and it is his to authorise.
+
+**Keys: only his dedicated keys.** The probe runs on 13 Dec used a key borrowed from another project of his to prove the model path before his own keys existed. That key must not be used again, and no billing should be switched on for anything without his explicit go-ahead.
 Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo's Tandem product, recorded and transcribed) is due **14 Dec 23:30 IST**. He submits himself.
 
 ## What is done and proven
@@ -47,7 +49,7 @@ Fixture job data, live Gemini `gemini-3.5-flash`, `python scripts/run_cli.py --a
 
 Per-call latency on the same model: intake 2.2-5.0 s, plan 2.5-3.0 s, one 17-posting batch 17.3 s, brief 7.9 s, tool loop 4.2-5.9 s for two rounds. Full table and the per-posting token split are in `docs/performance.md`.
 
-**Free-tier quota is the thing to watch.** The key used for these probes is a free-tier key, and it hit `RESOURCE_EXHAUSTED`: 20 generate-content requests per day per model. One full run costs 5-7 requests, so a free key allows about three runs a day. For a link a reviewer will open, the key must be in a project with billing enabled (the per-token cost of a run at these numbers is a fraction of a cent). The app degrades honestly when the quota runs out: the run continues with what it has and the 429 lands in the run notes, which is what happened in the run above.
+**Free-tier quota is the thing to watch.** The key used for these probes was a free-tier key, and it hit `RESOURCE_EXHAUSTED`: 20 generate-content requests per day per model. One full run costs 5-7 requests, so a free key allows about three runs a day. For a link a reviewer will open, the key must be in a project with billing enabled (the per-token cost of a run at these numbers is a fraction of a cent). The app degrades honestly when the quota runs out: the run continues with what it has and the 429 lands in the run notes, which is what happened in the run above.
 
 ## Config switches
 
