@@ -21,6 +21,14 @@ LLM_PROVIDER=stub JOBS_PROVIDER=fixture python scripts/check_config.py
 CI runs the same three on every push (`.github/workflows/ci.yml`). If you change
 the live path, also run one live CLI pass as described in `HANDOFF.md`.
 
+If you touch the UI or the run endpoints, run the browser smoke test too (it needs a
+Chrome binary and nothing else):
+
+```bash
+uvicorn app.main:app --port 8000 &
+python scripts/ui_smoke.py --base-url http://127.0.0.1:8000
+```
+
 ## The rules this codebase is held to
 
 1. **Numbers are computed, not generated.** Statistics live in `app/analysis/`

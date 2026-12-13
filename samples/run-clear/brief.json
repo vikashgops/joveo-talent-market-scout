@@ -7,14 +7,14 @@
     "currency": null,
     "extra_details": null
   },
-  "generated_at": "2026-12-11T22:02:28+00:00",
+  "generated_at": "2026-12-13T18:05:31+00:00",
   "summary": "15 postings for this role, from 15 employers. 67% of them disclose pay.",
   "volume": {
     "postings_analysed": 15,
     "postings_discovered": 41,
-    "posted_last_7_days": 14,
+    "posted_last_7_days": 10,
     "posted_last_30_days": 15,
-    "median_age_days": 3.5,
+    "median_age_days": 5.4,
     "top_employers": [
       {
         "company": "Cars24",
@@ -195,6 +195,7 @@
   "outlook_reason": "15 postings across 15 employers: enough activity to compete on pay and clarity, not enough to call it easy",
   "run_notes": {
     "questions_asked": [],
+    "model_failures": [],
     "plan": {
       "title_variants": [
         "Data Analyst",
@@ -214,7 +215,7 @@
     "provider": "fixture",
     "assumptions": [],
     "warnings": [
-      "model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)"
+      "model: deterministic stub, not a live LLM (LLM_PROVIDER=stub, so the deterministic stub is running)"
     ]
   }
 }

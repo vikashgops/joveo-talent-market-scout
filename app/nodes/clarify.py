@@ -114,8 +114,24 @@ def make_clarify_apply_node(deps: Deps):
             if answer.lower() in VAGUE_ANSWERS:
                 remaining.append(f"the answer to \"{record.get('question')}\"")
                 continue
-            if not request.get("location") and ("location" in question or "city" in question):
+            location_question = any(word in question for word in
+                                    ("location", "city", "metro", "region", "which part of", "where in"))
+            if location_question and "role" in question:
+                # One question asking for both: "Data Analyst, Bengaluru".
+                parts = [part.strip() for part in answer.split(",") if part.strip()]
+                if parts:
+                    request["role"] = parts[0]
+                if len(parts) > 1:
+                    request["location"] = parts[-1]
+                notes.append(f"clarification: {record.get('question')} -> {answer}")
+                continue
+            if location_question:
+                # The answer narrows the location even when the request already had
+                # one: "Engineer, Texas" plus "Austin" must search Austin, not Texas.
+                previous = request.get("location")
                 request["location"] = answer
+                if previous and previous.lower() not in answer.lower():
+                    notes.append(f"clarification: {question} -> {answer} (narrowed from {previous})")
                 continue
             if not request.get("role") and "role" in question:
                 request["role"] = answer

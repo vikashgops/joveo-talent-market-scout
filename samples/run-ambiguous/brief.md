@@ -1,6 +1,6 @@
 # Talent market brief: Software engineer in Texas
 
-*Generated 2026-12-11T22:02:30+00:00 · 39 postings analysed · source: fixture*
+*Generated 2026-12-13T18:05:32+00:00 · 39 postings analysed · source: fixture*
 
 ## Summary
 
@@ -66,7 +66,7 @@
   - Could you be more specific about which kind of engineer? -> Software engineer, backend
   - Could you be more specific about which city or metro area in Texas? -> Austin
 - Warnings from the consistency check:
-  - model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)
+  - model: deterministic stub, not a live LLM (LLM_PROVIDER=stub, so the deterministic stub is running)
   - salary band withheld: fewer disclosed salaries than the publish floor
 
 *Pay figures are posted pay, not measured wages. Only about 14% of US online postings disclose any pay, and disclosed ranges skew high in low-wage roles and low in high-wage roles, so treat the band as what employers advertise, not what people earn.*

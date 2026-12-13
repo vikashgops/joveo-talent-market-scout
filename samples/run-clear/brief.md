@@ -1,6 +1,6 @@
 # Talent market brief: Data Analyst in Bengaluru
 
-*Generated 2026-12-11T22:02:28+00:00 · 15 postings analysed · source: fixture*
+*Generated 2026-12-13T18:05:31+00:00 · 15 postings analysed · source: fixture*
 
 ## Summary
 
@@ -11,7 +11,7 @@
 | Measure | Value |
 | --- | --- |
 | Postings analysed | 15 (from 41 fetched) |
-| Posted in the last 7 days | 14 |
+| Posted in the last 7 days | 10 |
 | Posted in the last 30 days | 15 |
 | Distinct employers | 15 |
 | Pay disclosed | 10 of 15 (67%) |
@@ -70,6 +70,6 @@
 - Search plan: Data Analyst, Data Analyst II, Senior Data Analyst in Bengaluru (30 days, country in)
 - No clarifying questions were needed
 - Warnings from the consistency check:
-  - model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)
+  - model: deterministic stub, not a live LLM (LLM_PROVIDER=stub, so the deterministic stub is running)
 
 *Pay figures are posted pay, not measured wages. Only about 14% of US online postings disclose any pay, and disclosed ranges skew high in low-wage roles and low in high-wage roles, so treat the band as what employers advertise, not what people earn.*

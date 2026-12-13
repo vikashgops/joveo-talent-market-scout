@@ -77,7 +77,9 @@ async function follow(id, first) {
   const started = Date.now();
   while (Date.now() - started < 240000) {
     if (snap.error) { showError(snap.error); return; }
-    if ((snap.pending || []).length || snap.brief) break;
+    // A snapshot taken while the graph is mid-flight can still carry the pause
+    // the run just left, so only a settled run counts as paused or finished.
+    if (!snap.busy && ((snap.pending || []).length || snap.brief)) break;
     $("status-line").textContent = STAGE_COPY[snap.stage] || "Working";
     await sleep(1200);
     const next = await fetch(`/api/runs/${id}`).then((r) => r.json()).catch(() => null);
@@ -107,6 +109,7 @@ async function boot() {
     badges.push(`<span class="badge">model: ${esc(health.llm_provider)}${health.llm_model && health.llm_provider !== "stub" ? " · " + esc(health.llm_model) : ""}</span>`);
     if (health.llm_stub_reason) badges.push(`<span class="badge warn">stub model, no API key</span>`);
     $("badges").innerHTML = badges.join("");
+    renderMode(health);
   }
   $("examples").innerHTML = EXAMPLES.map((example) =>
     `<span class="chip" data-example="${esc(example)}">${esc(example)}</span>`).join("");
@@ -121,6 +124,24 @@ async function boot() {
     $("request").value = params.get("request");
     if (params.get("auto") === "1") await startRun();
   }
+}
+
+function renderMode(health) {
+  const jobs = health.jobs || {};
+  const noModel = Boolean(health.llm_stub_reason);
+  const noJobs = Boolean(jobs.degraded);
+  if (!noModel && !noJobs) { $("mode-card").classList.add("hidden"); return; }
+  const parts = [];
+  if (noModel) parts.push("the model is a deterministic stub, not an LLM");
+  if (noJobs) parts.push("postings come from a recorded fixture dataset, not a live job board");
+  $("mode-card").classList.remove("hidden");
+  $("mode-card").innerHTML = `
+    <h2>This is the no-key demo</h2>
+    <p class="hint">Right now ${parts.join(" and ")}. The graph, the statistics, the validator and the
+    brief are the real ones: only the prose and the postings are fixed, which is why every number still
+    traces back to a posting you can open.</p>
+    <p class="hint">With a model key and a jobs key the same code runs live, and the header badges and
+    each brief's run notes say which mode produced it.</p>`;
 }
 
 async function startRun() {
@@ -382,7 +403,15 @@ async function loadSamples() {
 }
 
 async function openSample(name) {
-  const sample = await fetch(`/api/samples/${name}`).then((r) => r.json());
+  let sample;
+  try {
+    const response = await fetch(`/api/samples/${name}`);
+    if (!response.ok) throw new Error(`that sample could not be loaded (${response.status})`);
+    sample = await response.json();
+  } catch (error) {
+    showError(error.message || "that sample could not be loaded");
+    return;
+  }
   runId = null;
   $("progress-card").classList.add("hidden");
   $("pause-card").classList.add("hidden");

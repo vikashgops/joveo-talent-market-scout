@@ -34,6 +34,9 @@ def test_ambiguous_request_pauses_then_resumes_on_the_same_thread(deps):
     state = graph.invoke(Command(resume={"answers": {"q1": "Software engineer, backend",
                                                      "q2": "Austin"}}), config)
     assert state["request"]["role"] == "Software engineer"
+    # "which city or metro area in Texas" -> Austin must replace the state, not be
+    # filed away as a detail, or the search keeps running against the whole state.
+    assert state["request"]["location"] == "Austin"
     assert state["clarification_rounds"] == 1
     assert (state["__interrupt__"][0].value["stage"]) == "plan"
 

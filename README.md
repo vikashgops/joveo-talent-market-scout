@@ -71,6 +71,11 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
   count and last error.
 - **CI** (`.github/workflows/ci.yml`) runs the tests, the evals and the config check
   on every push, with no keys and no network.
+- **The browser flows are checked, not assumed.** `scripts/ui_smoke.py` starts its own
+  headless Chrome, clicks through both pauses and both run shapes at 390px and 1280px,
+  and fails on a missing state, a horizontal scroll or any console error. It is how
+  the four screenshots in `docs/screenshots/` are produced:
+  `python scripts/ui_smoke.py --base-url http://127.0.0.1:8000 --screenshots docs/screenshots`.
 
 ## Setup
 

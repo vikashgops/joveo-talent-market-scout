@@ -93,6 +93,10 @@ def _snapshot(run_id: str) -> dict[str, Any]:
         "brief_markdown": values.get("brief_markdown"),
         "errors": values.get("errors", []),
         "error": RUNS.get(run_id, {}).get("error"),
+        # True while the graph is mid-flight. Without it a client that polls
+        # immediately after a resume sees the *previous* interrupt and thinks the
+        # run is still paused where it just left.
+        "busy": bool(RUNS.get(run_id, {}).get("busy")),
         "pending": _pending_interrupts(run_id),
         "finished": not (snapshot.next or ()),
     }
@@ -130,6 +134,7 @@ async def start_run(body: StartRequest) -> JSONResponse:
     log_event(log, "run.start", run_id=run_id, detail=f"request_chars={len(body.request_text)}")
     # Return at once and let the client poll: a live run takes 20-60 seconds, and a
     # request that blocks for that long cannot show progress or survive a slow host.
+    RUNS.setdefault(run_id, {})["busy"] = True
     task = asyncio.create_task(_drive(run_id, {"request_text": body.request_text, "run_id": run_id}))
     TASKS.add(task)
     task.add_done_callback(TASKS.discard)
@@ -143,6 +148,7 @@ async def resume_run(run_id: str, body: ResumeRequest) -> JSONResponse:
     if not body.payload:
         raise HTTPException(status_code=400, detail="resume payload must not be empty")
     log_event(log, "run.resume", run_id=run_id, detail=f"keys={','.join(sorted(body.payload))}")
+    RUNS.setdefault(run_id, {})["busy"] = True
     task = asyncio.create_task(_drive(run_id, Command(resume=body.payload)))
     TASKS.add(task)
     task.add_done_callback(TASKS.discard)
@@ -158,6 +164,8 @@ async def _drive(run_id: str, input_or_command: Any) -> None:
         log_event(log, "run.failed", level=40, run_id=run_id, outcome="error",
                   reason=type(exc).__name__, detail=str(exc)[:300])
         return
+    finally:
+        RUNS.setdefault(run_id, {})["busy"] = False
     snapshot = _snapshot(run_id)
     log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
               stage=snapshot["stage"], postings=snapshot["postings_found"])

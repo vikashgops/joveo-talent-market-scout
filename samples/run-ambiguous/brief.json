@@ -7,14 +7,14 @@
     "currency": null,
     "extra_details": "specialism: backend Could you be more specific about which city or metro area in Texas? -> Austin"
   },
-  "generated_at": "2026-12-11T22:02:30+00:00",
+  "generated_at": "2026-12-13T18:05:32+00:00",
   "summary": "39 postings for this role, from 3 employers. 0% of them disclose pay.",
   "volume": {
     "postings_analysed": 39,
     "postings_discovered": 46,
     "posted_last_7_days": 8,
     "posted_last_30_days": 19,
-    "median_age_days": 35.2,
+    "median_age_days": 37.0,
     "top_employers": [
       {
         "company": "Figma",
@@ -319,6 +319,7 @@
         "answer": "Austin"
       }
     ],
+    "model_failures": [],
     "plan": {
       "title_variants": [
         "Software engineer",
@@ -338,7 +339,7 @@
     "provider": "fixture",
     "assumptions": [],
     "warnings": [
-      "model: deterministic stub, not a live LLM (LLM_PROVIDER=google but GOOGLE_API_KEY is not set, so the deterministic stub is running)",
+      "model: deterministic stub, not a live LLM (LLM_PROVIDER=stub, so the deterministic stub is running)",
       "salary band withheld: fewer disclosed salaries than the publish floor"
     ]
   }

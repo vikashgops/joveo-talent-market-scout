@@ -57,6 +57,30 @@ def _batch_payload(description: str) -> dict[str, Any]:
     }
 
 
+def test_one_question_asking_for_role_and_location_sets_both():
+    from app.nodes.clarify import make_clarify_apply_node
+
+    class NoLLM:  # clarify_apply never calls the model
+        def structured(self, **kwargs: Any) -> Any:  # pragma: no cover
+            raise AssertionError("no model call expected")
+
+        def tool_loop(self, **kwargs: Any) -> dict[str, Any]:  # pragma: no cover
+            raise AssertionError("no model call expected")
+
+    node = make_clarify_apply_node(_deps(NoLLM()))
+    state = {
+        "request": {"role": "", "location": ""},
+        "answers": [{"question": "Which role and location should I search?",
+                     "answer": "Data Analyst, Bengaluru"}],
+    }
+
+    out = node(state)
+
+    assert out["request"]["role"] == "Data Analyst"
+    assert out["request"]["location"] == "Bengaluru"
+    assert out["ambiguities"] == []
+
+
 def test_the_analysis_prompt_actually_carries_the_posting_text():
     description = "You will write SQL against our warehouse and build Power BI dashboards."
     llm = RecordingLLM(BatchExtraction(batch_id="batch-1", skills={"p1": ["SQL", "Power BI"]},

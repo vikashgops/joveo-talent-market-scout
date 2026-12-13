@@ -28,12 +28,25 @@ Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo
 | CI | Done | `.github/workflows/ci.yml` runs tests, evals and the config check on every push |
 | Regression tests for the two live bugs | Done | `tests/test_live_path_contract.py`: the analysis prompt must carry the posting text, and a failed model call must appear in `run_notes.model_failures` and in the brief's banner |
 | Render blueprint | Done, untested against Render | `render.yaml`, secrets marked `sync: false` so they are asked for at deploy time |
+| Browser smoke test | Done | `scripts/ui_smoke.py`: headless Chrome, both widths, both pauses, 42 checks, fails on console errors |
+| No-key demo note in the UI | Done | A "This is the no-key demo" card that says exactly what is fixed and what is real |
 
 ## What is NOT proven, in order of risk
 
 1. **The live jobs path has never run.** `AdzunaProvider` is written against their documented API but has never been called with a real key. Check pagination, `salary_is_predicted` handling, and the `where` parameter on a real response.
 2. **Nothing is deployed.** No public URL exists yet.
 3. **The two samples are fixture runs.** `samples/run-clear` and `samples/run-ambiguous` were produced on the synthetic India fixture. The live model now works (see below), but the samples were not re-made with it, and no run has used live Adzuna postings. Re-make both once the keys are in.
+
+### Two UI bugs the click-through found (both fixed on 13 Dec, late)
+
+- **A resume re-rendered the pause it had just left.** The resume endpoint returned a
+  snapshot taken before the graph had consumed the resume, so the client saw the old
+  interrupt, stopped polling and redrew the same card. Answering the clarify questions
+  looked like it did nothing. Fixed with a `busy` flag on the run: a pause or a brief
+  only counts once the graph has settled.
+- **A failed sample load left a blank page.** `openSample` had no error path, so a bad
+  name produced an unhandled rejection and nothing on screen. It now shows the failure
+  and a way back.
 
 ### Two bugs the first live run found (both fixed on 13 Dec)
 
