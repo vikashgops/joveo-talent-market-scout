@@ -7,3 +7,6 @@ venv/
 .DS_Store
 .pytest_cache/
 *.log
+.vercel
+runs.db
+checkpoints.db
