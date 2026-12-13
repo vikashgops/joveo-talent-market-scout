@@ -9,10 +9,12 @@ each sample. Nothing here is estimated unless it says so.
 Fixture job data, `python scripts/run_cli.py --auto-approve-plan`, one analysis
 batch:
 
-| Run | Postings | Wall time | Model calls | Tokens (in / out) | Result |
+| Run | Postings | Wall time | Model calls | Tokens (in / out) | Status |
 | --- | --- | --- | --- | --- | --- |
-| before the analysis fix | 20 | 29.2 s | 7 | 3,766 / 4,215 | skills empty, brief fell back |
-| after the analysis fix | 17 | 35.5 s | 5 | not split at the time | 17/17 postings with skills, 4 insights, 0 validator warnings |
+| before the analysis fix | 20 | 29.2 s | 7 | 3,766 / 4,215 | measured |
+| after the analysis fix | 17 | 35.5 s | 5 | not split at the time | measured |
+| 200 postings | 200 | about 60-120 s | about 15 | about 40-55k in | **projected, not measured** |
+| embeddings retriever | - | - | one more call per query | unknown | **not run, needs a key** |
 
 Both runs used the same code path a deployed app uses: live model, tool loop,
 batched analysis, brief plus validator.
@@ -36,7 +38,7 @@ text. At `BATCH_SIZE=20`, a 200-posting run is ten batches. Sequentially that is
 about ten times 17.3 s, but LangGraph fans the batches out with `Send`, so the
 wall time is set by the slowest few batches rather than their sum.
 
-## What a 200-posting run would cost (projection, not yet measured)
+## What a 200-posting run would cost (projection, marked as one)
 
 Not measured: no key with enough quota has been available for a 200-posting run
 yet. The projection from the numbers above, at `BATCH_SIZE=20`:
