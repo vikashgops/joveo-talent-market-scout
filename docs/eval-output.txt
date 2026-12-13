@@ -6,5 +6,6 @@ niche role               pass    3/3 passed
 pay partially missing    pass    3/3 passed
 more batches than one    pass    3/3 passed
 provider failure         pass    3/3 passed
+retrieval quality        pass    4/4 passed
 ------------------------------------------------------------------------------
-6/6 cases passed
+7/7 cases passed

@@ -27,6 +27,8 @@ DEFAULT_LLM_MODEL = "gemini-3.5-flash"
 LLM_PROVIDERS = ("google", "stub")
 JOBS_PROVIDERS = ("auto", "adzuna", "remotive", "fixture")
 LOG_FORMATS = ("json", "text")
+STORES = ("memory", "sqlite")
+RETRIEVERS = ("bm25", "embeddings")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 
 
@@ -137,6 +139,22 @@ class Settings:
     log_format: str = "json"              # "json" | "text"
     log_level: str = "INFO"
 
+    # Access control for a shared demo
+    demo_access_token: str | None = None  # unset = no gate (local dev, tests)
+    rate_limit_per_minute: int = 20       # 0 disables the per-IP window
+    max_concurrent_runs: int = 3          # 0 disables the ceiling
+
+    # Retrieval over the postings corpus
+    retriever: str = "bm25"               # "bm25" (keyless) | "embeddings" (needs a key)
+    retrieval_top_k: int = 6
+    retrieval_chunk_chars: int = 900
+
+    # Persistence
+    run_store: str = "memory"             # "memory" | "sqlite"
+    run_store_path: str = "runs.db"
+    checkpoint_backend: str = "memory"    # "memory" | "sqlite"
+    checkpoint_path: str = "checkpoints.db"
+
     @classmethod
     def load(cls) -> "Settings":
         settings = cls(
@@ -161,6 +179,16 @@ class Settings:
             public_demo=_env_bool("PUBLIC_DEMO", False),
             log_format=_env_choice("LOG_FORMAT", "json", LOG_FORMATS),
             log_level=_env_choice("LOG_LEVEL", "INFO", LOG_LEVELS),
+            demo_access_token=_env("DEMO_ACCESS_TOKEN"),
+            rate_limit_per_minute=_env_int("RATE_LIMIT_PER_MINUTE", 20, minimum=0, maximum=600),
+            max_concurrent_runs=_env_int("MAX_CONCURRENT_RUNS", 3, minimum=0, maximum=50),
+            retriever=_env_choice("RETRIEVER", "bm25", RETRIEVERS),
+            retrieval_top_k=_env_int("RETRIEVAL_TOP_K", 6, minimum=1, maximum=20),
+            retrieval_chunk_chars=_env_int("RETRIEVAL_CHUNK_CHARS", 900, minimum=200, maximum=4000),
+            run_store=_env_choice("RUN_STORE", "memory", STORES),
+            run_store_path=_env("RUN_STORE_PATH") or "runs.db",
+            checkpoint_backend=_env_choice("CHECKPOINT_BACKEND", "memory", STORES),
+            checkpoint_path=_env("CHECKPOINT_PATH") or "checkpoints.db",
         )
         settings._validate()
         return settings
@@ -212,6 +240,13 @@ class Settings:
             "public_demo": self.public_demo,
             "log_format": self.log_format,
             "log_level": self.log_level,
+            "auth_enabled": bool(self.demo_access_token),
+            "rate_limit_per_minute": self.rate_limit_per_minute,
+            "max_concurrent_runs": self.max_concurrent_runs,
+            "run_store": self.run_store,
+            "checkpoint_backend": self.checkpoint_backend,
+            "retriever": self.retriever,
+            "retrieval_top_k": self.retrieval_top_k,
         }
 
 

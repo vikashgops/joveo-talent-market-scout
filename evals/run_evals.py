@@ -144,6 +144,50 @@ def case_provider_failure() -> list[tuple[bool, str]]:
     ]
 
 
+def case_retrieval() -> list[tuple[bool, str]]:
+    """Retrieval quality: a term that appears in exactly one posting must find it.
+
+    This is the check that makes "retrieval" a claim rather than a word. The term is
+    picked from the fixture by document frequency, not hand-chosen, so the case keeps
+    working if the fixture is replaced.
+    """
+    import json
+    from collections import defaultdict
+
+    from app.retrieval import BM25Retriever, build_corpus, tokenize
+
+    fixture = json.loads((Path(__file__).resolve().parent.parent
+                          / "data" / "fixtures" / "in_data_analyst.json").read_text())
+    postings = fixture["postings"]
+    retriever = BM25Retriever()
+    retriever.index(build_corpus(postings))
+
+    document_frequency: dict[str, set[str]] = defaultdict(set)
+    for posting in postings:
+        for token in set(tokenize(posting.get("description", ""))):
+            document_frequency[token].add(posting["id"])
+    unique = [(token, next(iter(ids))) for token, ids in document_frequency.items()
+              if len(ids) == 1 and len(token) >= 5 and token.isalpha()]
+    unique.sort()
+    if not unique:
+        return [check(False, "the fixture has no term unique to one posting to test with")]
+
+    token, expected_posting = unique[0]
+    results = retriever.search(token, k=3)
+    state = run_case("retrieval", "Data Analyst, Bengaluru")["state"]
+    notes = state.get("brief", {}).get("run_notes", {})
+    retrieval = notes.get("retrieval", {})
+    return [
+        check(bool(results) and results[0].posting_id == expected_posting,
+              f"query {token!r} retrieves posting {expected_posting} first (got "
+              f"{[r.posting_id for r in results]})"),
+        check(retrieval.get("retriever") == "bm25", "the run records which retriever ran"),
+        check(retrieval.get("passages", 0) > 0, "the brief was written with retrieved passages"),
+        check(retrieval.get("corpus_chunks", 0) >= state["brief"]["volume"]["postings_analysed"],
+              "every analysed posting contributed at least one chunk"),
+    ]
+
+
 CASES = [
     ("clear request", case_clear),
     ("ambiguous request", case_ambiguous),
@@ -151,6 +195,7 @@ CASES = [
     ("pay partially missing", case_missing_pay),
     ("more batches than one", case_oversized),
     ("provider failure", case_provider_failure),
+    ("retrieval quality", case_retrieval),
 ]
 
 

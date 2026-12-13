@@ -11,7 +11,8 @@ Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed marke
 5. **Fetch.** The model drives a `search_jobs` tool (capped at three rounds and a hard posting budget), then the postings are filtered for title relevance, sorted by recency, deduplicated, and capped.
 6. **Enough postings?** If too few came back, the plan is broadened and the fetch repeats, at most twice. After that the run continues with what it has and says so in the brief.
 7. **Analyse.** Postings are split into batches and fanned out in parallel with LangGraph's `Send` API. The model extracts skills and seniority per posting; everything numeric is computed in Python.
-8. **Brief.** The model writes the summary, insights and recommendations against the computed statistics, then a validator drops any claim the numbers cannot support.
+8. **Retrieve.** The postings are chunked and indexed with BM25 in pure Python, and the passages that match the request and its top skills are pulled out with scores. The retriever sits behind an interface, so an embeddings implementation drops in without touching the graph.
+9. **Brief.** The model writes the summary, insights and recommendations against the computed statistics plus those retrieved passages, then a validator drops any claim the numbers cannot support.
 
 ## Architecture
 
@@ -71,6 +72,16 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
   count and last error.
 - **CI** (`.github/workflows/ci.yml`) runs the tests, the evals and the config check
   on every push, with no keys and no network.
+- **Access control for a shared link.** Set `DEMO_ACCESS_TOKEN` and the two endpoints that
+  spend work require `X-Demo-Token` (or `?k=` on the page). `RATE_LIMIT_PER_MINUTE` caps
+  each caller and `MAX_CONCURRENT_RUNS` caps work in flight, so a public URL cannot be used
+  to burn someone's quota. Unset, the gate is off, which is what local development uses.
+- **Persistence is a switch.** `RUN_STORE=sqlite` keeps a `runs` table (request, status,
+  stage, postings, tokens, error) and `CHECKPOINT_BACKEND=sqlite` keeps the graph's
+  checkpoints, so a paused run survives a restart on a disk that persists. Both default to
+  memory. `/api/runs` lists what the deployment has handled.
+- **Retrieval is pluggable.** `RETRIEVER=bm25` (the default, no key) or `embeddings`
+  (needs a key, same interface). `RETRIEVAL_TOP_K` and `RETRIEVAL_CHUNK_CHARS` bound it.
 - **The browser flows are checked, not assumed.** `scripts/ui_smoke.py` starts its own
   headless Chrome, clicks through both pauses and both run shapes at 390px and 1280px,
   and fails on a missing state, a horizontal scroll or any console error. It is how

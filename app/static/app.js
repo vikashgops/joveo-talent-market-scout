@@ -2,6 +2,29 @@ const STEPS = ["intake", "clarify", "plan", "fetch", "analyse", "brief"];
 const $ = (id) => document.getElementById(id);
 let runId = null;
 
+// A shared demo can be gated with one token. It arrives as ?k=... on the link, is
+// kept in session storage, and is sent as a header on the two calls that cost work.
+const ACCESS_KEY = (() => {
+  const fromUrl = new URLSearchParams(location.search).get("k");
+  if (fromUrl) { try { sessionStorage.setItem("scout-k", fromUrl); } catch (e) {} return fromUrl; }
+  try { return sessionStorage.getItem("scout-k") || ""; } catch (e) { return ""; }
+})();
+
+function authHeaders(extra) {
+  const headers = Object.assign({}, extra || {});
+  if (ACCESS_KEY) headers["X-Demo-Token"] = ACCESS_KEY;
+  return headers;
+}
+
+async function readJson(response) {
+  let body = null;
+  try { body = await response.json(); } catch (e) { body = null; }
+  if (response.status === 401) throw new Error("this demo needs an access token: open the link that ends with ?k=...");
+  if (response.status === 429) throw new Error((body && body.detail) || "the demo is busy; try again in a minute");
+  if (!response.ok) throw new Error((body && body.detail) || `request failed (${response.status})`);
+  return body;
+}
+
 const EXAMPLES = ["Data Analyst, Bengaluru", "Engineer, Texas", "Product Designer, London", "Data Engineer, Pune"];
 
 function esc(text) {
@@ -156,11 +179,10 @@ async function startRun() {
   beginProgress("Reading the request and planning the search");
   try {
     const response = await fetch("/api/runs", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ request_text: text }),
     });
-    const snap = await response.json();
-    if (!response.ok) throw new Error(snap.detail || "the run could not start");
+    const snap = await readJson(response);
     runId = snap.run_id;
     await follow(runId, snap);
   } catch (error) {
@@ -177,11 +199,10 @@ async function resume(payload) {
   beginProgress("Fetching postings and reading each one");
   try {
     const response = await fetch(`/api/runs/${runId}/resume`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ payload }),
     });
-    const snap = await response.json();
-    if (!response.ok) throw new Error(snap.detail || "the run could not continue");
+    const snap = await readJson(response);
     await follow(runId, snap);
   } catch (error) {
     showError(error.message || "the run could not continue");

@@ -19,6 +19,7 @@ from ..models import (AnswerRecord, Brief, BriefDraft, FinalInsight, HiringReque
                       RunNotes, ScoutState, SearchPlan)
 from ..prompts import BRIEF_SYSTEM
 from ..render import render_markdown
+from ..retrieval import RetrievalUnavailable, retrieve_for_brief
 from .common import short
 
 
@@ -107,12 +108,36 @@ def make_brief_node(deps: Deps):
         if not state.get("postings"):
             warnings.append("no postings were found, so the brief reports an empty market rather than a guess")
 
+        # Retrieval: the passages under the statistics, not the whole corpus. The
+        # query is the request plus the skills that actually came out of the postings.
+        retrieval_summary: dict[str, Any] = {}
+        passages_text = ""
+        try:
+            query = " ".join([request_dict.get("role") or "", request_dict.get("location") or ""]
+                             + [row.get("skill", "") for row in skills[:6]]
+                             + ["requirements experience salary"])
+            passages, retrieval_summary = retrieve_for_brief(
+                state.get("postings", []), query,
+                retriever_name=deps.settings.retriever,
+                k=deps.settings.retrieval_top_k,
+                size=deps.settings.retrieval_chunk_chars,
+                settings=deps.settings,
+            )
+            passages_text = "\n".join(
+                f"[{index + 1}] posting {passage.posting_id} (score {passage.score}): {passage.text[:400]}"
+                for index, passage in enumerate(passages))
+        except RetrievalUnavailable as exc:
+            warnings.append(f"retrieval: {type(exc).__name__}: {short(str(exc), 140)}")
+
         try:
             draft = deps.llm.structured(
                 system=BRIEF_SYSTEM,
                 user=("Statistics (the only numbers you may use):\n"
                       f"volume: {volume}\ncompensation: {compensation}\nskills: {skills[:20]}\n"
-                      f"outlook rule: {outlook}\nrequest: {request_dict}"),
+                      f"outlook rule: {outlook}\nrequest: {request_dict}"
+                      + ("\n\nRetrieved passages from the postings, highest score first "
+                         "(quote specifics from these, never invent a number from them):\n"
+                         + passages_text if passages_text else "")),
                 schema=BriefDraft,
                 context={"request": request_dict, "role": request_dict.get("role"),
                          "volume": volume, "compensation": compensation,
@@ -176,6 +201,7 @@ def make_brief_node(deps: Deps):
         notes = RunNotes(
             questions_asked=answers,
             model_failures=model_failures,
+            retrieval=retrieval_summary,
             plan=plan,
             plan_edited_by_user=bool(state.get("plan_edited_by_user")),
             postings_discovered=int(state.get("fetch_stats", {}).get("postings_raw", 0)),
@@ -214,7 +240,9 @@ def make_brief_node(deps: Deps):
 
         log_event(get_logger("node.brief"), "node.brief", run_id=state.get("run_id"), stage="done",
                   postings=pool, outcome="ok" if insights else "no_insights",
-                  detail=f"insights={len(insights)} warnings={len(warnings)}")
+                  detail=(f"insights={len(insights)} warnings={len(warnings)} "
+                          f"retriever={retrieval_summary.get('retriever', 'none')} "
+                          f"passages={retrieval_summary.get('passages', 0)}"))
         return {"brief": brief.model_dump(), "brief_markdown": markdown, "stage": "done"}
 
     return write_brief

@@ -179,6 +179,10 @@ class RunNotes(BaseModel):
         default_factory=list,
         description="Live-model calls that failed and fell back; empty on a clean run",
     )
+    retrieval: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Which retriever ran, how many chunks it indexed, how many passages it returned",
+    )
     plan: SearchPlan | None = None
     plan_edited_by_user: bool = False
     postings_discovered: int = 0

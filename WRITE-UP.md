@@ -10,6 +10,8 @@ The deliberate split is **model for judgement, Python for numbers**. The model r
 
 Analysis runs in batches fanned out with the `Send` API, because a real posting is 5,000 to 10,000 characters (median 6,702 across 2,880 postings I pulled while designing this), so 200 postings is roughly 350k tokens and does not fit in one context.
 
+Retrieval sits between the statistics and the brief. The postings are chunked, indexed with BM25 in pure Python, and the passages that match the request and its top skills are retrieved with scores and handed to the brief prompt, so the prose can quote what employers actually asked for without the whole corpus going into context. BM25 rather than embeddings because retrieval that needs a key cannot run in CI or on a reviewer's laptop, and because short queries over short documents with a distinctive skill vocabulary is exactly where lexical ranking is strong. `Retriever` is the interface, so an embeddings implementation is a factory change, not a graph change.
+
 ## Human-in-the-loop
 
 There are two pauses, both real `interrupt()` calls on a checkpointed thread:
@@ -37,8 +39,8 @@ What it still gets wrong: skill extraction from Adzuna snippets is weaker than f
 
 ## What I would build next
 
-1. **A durable checkpointer** (`PostgresSaver`) so a paused run survives a restart and a second worker can resume it. Small change, removes the biggest production caveat.
+1. **A Postgres checkpointer.** Done for one process: `CHECKPOINT_BACKEND=sqlite` keeps checkpoints on disk and `tests/test_persistence.py` proves a paused run resumes after the process is thrown away. What is left is the multi-instance case, where a serverless host needs Postgres rather than a local file.
 2. **Long-term memory** in a LangGraph `Store`: currency, location and seniority preferences remembered across runs, so the second brief for the same client needs no questions.
 3. **A second source with full descriptions** (company ATS boards) alongside Adzuna, merged with the same dedupe, so skill counts come from complete text.
-4. **An eval set with real postings** and a regression check on every prompt change, because the current evals run on fixtures.
+4. **An eval set on live model output.** The evals run on the stub and the fixture, because CI has no key. Retrieval quality is now checked for real (a term unique to one posting must retrieve it first), but the prose is not.
 5. **Cost and latency budgets per run** surfaced in the brief, since a CSM will care how long a brief takes and what it costs.

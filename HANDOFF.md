@@ -30,6 +30,9 @@ Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo
 | Render blueprint | Done, untested against Render | `render.yaml`, secrets marked `sync: false` so they are asked for at deploy time |
 | Browser smoke test | Done | `scripts/ui_smoke.py`: headless Chrome, both widths, both pauses, 42 checks, fails on console errors |
 | No-key demo note in the UI | Done | A "This is the no-key demo" card that says exactly what is fixed and what is real |
+| Access control | Done | `app/security.py`: shared token (`DEMO_ACCESS_TOKEN`), per-IP sliding window, concurrency ceiling; `tests/test_security.py` |
+| Run store + durable checkpoints | Done | `app/store.py` (SQLite `runs` table), `CHECKPOINT_BACKEND=sqlite`; `tests/test_store.py`, `tests/test_persistence.py` |
+| Retrieval (BM25) | Done, keyless | `app/retrieval.py`: chunking, BM25, scored passages into the brief prompt, pluggable `Retriever` interface; `tests/test_retrieval.py` and the retrieval-quality eval |
 
 ## What is NOT proven, in order of risk
 
@@ -76,6 +79,10 @@ All in `.env` (see `.env.example`). Nothing in the graph changes between modes.
 | `GOOGLE_API_KEY` | key | Required for the live model |
 | `LLM_MODEL` | `gemini-3.5-flash` (default) | Model name. `gemini-2.5-flash` is retired for new keys |
 | `LLM_TIMEOUT` / `LLM_MAX_RETRIES` | 60 / 2 | Per-request timeout and transport retries before a node falls back |
+| `RETRIEVER` | `bm25` \| `embeddings` | Which retriever feeds the brief. `embeddings` needs a key and is not implemented |
+| `DEMO_ACCESS_TOKEN` | any string | Turns on the access gate for the two endpoints that spend work |
+| `RATE_LIMIT_PER_MINUTE` / `MAX_CONCURRENT_RUNS` | 20 / 3 | Per-IP window and ceiling on runs in flight |
+| `RUN_STORE` / `CHECKPOINT_BACKEND` | `memory` \| `sqlite` | Where the runs table and the checkpoints live |
 | `JOBS_PROVIDER` | `auto` \| `adzuna` \| `remotive` \| `fixture` | `auto` = Adzuna when keys exist, else the fixture dataset |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | from https://developer.adzuna.com/signup | Free, self-serve, instant |
 | `BATCH_SIZE` | default 20 | Postings per analysis batch |

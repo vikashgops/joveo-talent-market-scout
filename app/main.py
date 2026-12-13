@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import MemorySaver
@@ -26,6 +27,8 @@ from .deps import Deps
 from .graph import build_graph
 from .logging import configure_logging, get_logger, log_event
 from .providers import provider_status
+from .security import ConcurrencyGate, RateLimiter, guard
+from .store import RunStore
 
 BASE_DIR = Path(__file__).resolve().parent
 SAMPLES_DIR = BASE_DIR.parent / "samples"
@@ -34,8 +37,30 @@ settings = Settings.load()
 configure_logging(settings.log_level, settings.log_format)
 log = get_logger("app")
 deps = Deps.build(settings)
-checkpointer = MemorySaver()
+
+
+def _build_checkpointer():
+    """Memory by default; SQLite when the deployment has a disk that persists.
+
+    A paused run lives in the checkpointer, so this decides whether a run survives a
+    restart. On a serverless host the filesystem is per-instance, which is why the
+    default stays in memory and the deploy notes name a durable backend as the next
+    step for real durability.
+    """
+    if settings.checkpoint_backend == "sqlite":
+        from langgraph.checkpoint.sqlite import SqliteSaver
+
+        connection = sqlite3.connect(settings.checkpoint_path, check_same_thread=False)
+        return SqliteSaver(connection)
+    return MemorySaver()
+
+
+checkpointer = _build_checkpointer()
 graph = build_graph(deps, checkpointer)
+
+RUN_STORE = RunStore(settings.run_store_path if settings.run_store == "sqlite" else ":memory:")
+LIMITER = RateLimiter(settings.rate_limit_per_minute)
+GATE = ConcurrencyGate(settings.max_concurrent_runs)
 
 # One startup line that says what this process is actually running, so a deploy
 # problem ("the host still has no key") is visible without opening the app.
@@ -112,6 +137,14 @@ def health() -> JSONResponse:
     health_report = getattr(deps.llm, "health", None)
     return JSONResponse({
         "llm_health": health_report() if callable(health_report) else {"mode": "stub"},
+        "auth": {"enabled": bool(settings.demo_access_token),
+                 "scheme": "X-Demo-Token header or ?k=" if settings.demo_access_token else "off"},
+        "limits": {"requests_per_minute": settings.rate_limit_per_minute,
+                   "runs_in_flight": GATE.active,
+                   "max_concurrent_runs": settings.max_concurrent_runs},
+        "persistence": {"run_store": settings.run_store,
+                        "checkpoint_backend": settings.checkpoint_backend,
+                        **RUN_STORE.counts()},
         "ok": True,
         "llm_provider": settings.llm_provider,
         "llm_model": settings.llm_model,
@@ -127,10 +160,16 @@ def health() -> JSONResponse:
 
 
 @app.post("/api/runs")
-async def start_run(body: StartRequest) -> JSONResponse:
+async def start_run(body: StartRequest, request: Request) -> JSONResponse:
+    guard(request, expected_token=settings.demo_access_token, limiter=LIMITER)
+    if not GATE.acquire():
+        raise HTTPException(status_code=429,
+                            detail=f"the demo is already running {GATE.limit} analyses; try again shortly",
+                            headers={"Retry-After": "30"})
     run_id = f"run-{uuid.uuid4().hex[:12]}"
     RUNS[run_id] = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "request_text": body.request_text}
+    RUN_STORE.create(run_id, body.request_text)
     log_event(log, "run.start", run_id=run_id, detail=f"request_chars={len(body.request_text)}")
     # Return at once and let the client poll: a live run takes 20-60 seconds, and a
     # request that blocks for that long cannot show progress or survive a slow host.
@@ -142,7 +181,8 @@ async def start_run(body: StartRequest) -> JSONResponse:
 
 
 @app.post("/api/runs/{run_id}/resume")
-async def resume_run(run_id: str, body: ResumeRequest) -> JSONResponse:
+async def resume_run(run_id: str, body: ResumeRequest, request: Request) -> JSONResponse:
+    guard(request, expected_token=settings.demo_access_token, limiter=LIMITER)
     if run_id not in RUNS:
         raise HTTPException(status_code=404, detail="unknown run")
     if not body.payload:
@@ -163,12 +203,30 @@ async def _drive(run_id: str, input_or_command: Any) -> None:
         RUNS.setdefault(run_id, {})["error"] = f"{type(exc).__name__}: {exc}"
         log_event(log, "run.failed", level=40, run_id=run_id, outcome="error",
                   reason=type(exc).__name__, detail=str(exc)[:300])
+        RUN_STORE.update(run_id, status="failed", error=f"{type(exc).__name__}: {str(exc)[:300]}")
         return
     finally:
         RUNS.setdefault(run_id, {})["busy"] = False
+        GATE.release()
     snapshot = _snapshot(run_id)
+    usage = getattr(deps.llm, "usage_summary", lambda: {})()
+    RUN_STORE.update(
+        run_id,
+        status="paused" if snapshot["pending"] else "finished",
+        stage=snapshot["stage"],
+        postings=snapshot["postings_found"],
+        tokens=usage.get("tokens_total", 0),
+        model_calls=usage.get("calls", 0),
+    )
     log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
               stage=snapshot["stage"], postings=snapshot["postings_found"])
+
+
+@app.get("/api/runs")
+def list_runs(limit: int = 20) -> JSONResponse:
+    """The runs this deployment has handled, newest first, from the store."""
+    rows = RUN_STORE.recent(max(1, min(limit, 100)))
+    return JSONResponse({"count": len(rows), "runs": rows})
 
 
 @app.get("/api/runs/{run_id}")
