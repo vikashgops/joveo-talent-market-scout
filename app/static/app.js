@@ -388,6 +388,9 @@ function renderBrief(snap) {
         <ul>
           <li>Discovered ${notes.postings_discovered}, analysed ${notes.postings_analysed}, broaden attempts ${notes.broaden_attempts}</li>
           ${(notes.questions_asked || []).map((q) => `<li>${esc(q.question)} → ${esc(q.answer)}</li>`).join("")}
+          ${(notes.retrieval && notes.retrieval.retriever)
+            ? `<li>Retrieval: ${esc(notes.retrieval.retriever)}, ${notes.retrieval.passages} passages from ${notes.retrieval.corpus_chunks} chunks, top score ${notes.retrieval.top_score}</li>`
+            : ""}
           ${(notes.assumptions || []).map((a) => `<li>${esc(a)}</li>`).join("")}
           ${(notes.warnings || []).map((w) => `<li>${esc(w)}</li>`).join("")}
         </ul>
