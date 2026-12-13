@@ -1,5 +1,8 @@
 # Talent Market Scout Agent
 
+**Live: https://joveo-talent-scout-lovat.vercel.app** (no keys configured, so it runs on the
+deterministic stub and the recorded fixture dataset, and says so on screen)
+
 Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with a human-in-the-loop pause, a real jobs API behind a LangChain tool, and numbers that are computed rather than generated.
 
 ## What it does

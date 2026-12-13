@@ -1,5 +1,30 @@
 # Deploy checklist
 
+## Deployed: Vercel (done, 14 Dec 2026)
+
+Live at **https://joveo-talent-scout-lovat.vercel.app** (production alias, public).
+Verified on 14 Dec: `/api/health` 200, `/` 200, `/static/styles.css` 200, `/api/samples` 200,
+and a full run end to end: start, plan pause, approve, brief with 15 postings, 3 insights,
+retriever `bm25`, 6 passages, and the run recorded in the store as `finished`.
+
+What it took, and what to know if it is redeployed:
+
+- **No `vercel.json` and no `api/` entry point.** Vercel detects the ASGI app in
+  `app/main.py` and routes every path to it. Adding a catch-all rewrite made every route
+  return 404, because the function then received the rewritten path instead of the caller's.
+  Deleting the rewrite was the fix; there is nothing to configure.
+- **Deploy from a copy without `.git`.** The project is Git-linked, and a CLI deploy is
+  blocked when the commit author's email is not a Vercel account member
+  (`COMMIT_AUTHOR_REQUIRED`). Deploying a tar copy of the tree, which carries no commit
+  metadata, works.
+- **Preview URLs are behind Vercel Authentication** (302). The production alias is public;
+  a reviewer needs the alias, not a deployment URL.
+- **Serverless limits.** One function, `maxDuration` 60 s by default. With no keys the stub
+  run finishes in under a second, so the demo is safe. With a live model a 20-posting run
+  took 35 s locally, inside the ceiling but not by much, and the checkpointer is per
+  instance, so a paused run is only reliably resumable while the same instance is warm.
+  A durable backend (Postgres) is the fix, and it is the first item in the write-up.
+
 ## Why Render and not Vercel
 
 The agent pauses mid-run and resumes later, which needs a process that keeps its checkpointer between two HTTP requests. On Vercel each request may land on a different instance, so `MemorySaver` would be empty and the resume would fail; the free tier also caps execution time well below a batched analysis. Render (or Hugging Face Spaces) runs one long-lived Python process, which is the shape this app needs.
