@@ -27,6 +27,14 @@ Nothing was created: no Render account, no OAuth grant, no GitHub app install, n
 
 **Option 3 (Hugging Face Spaces).** huggingface.co/join, new Space, SDK **Docker**, upload this repo; the `Dockerfile` is already in the repo and listens on 7860. Add the same env vars as Space secrets.
 
+## Option A0: Render blueprint (fewest clicks)
+
+`render.yaml` in the repo describes the whole service: free plan, Python runtime,
+build and start commands, health check path, and the environment variables with
+the three secrets marked `sync: false`. Connect the private repo to Render, pick
+"New Blueprint", and Render asks for the three secrets during the deploy instead
+of you typing them into a form. The rest of Option A is the manual equivalent.
+
 ## Option A: Render, free web service
 
 **What it needs from him:** a Render account signed in with GitHub (free, no card), and permission to connect the `joveo-talent-market-scout` repo.

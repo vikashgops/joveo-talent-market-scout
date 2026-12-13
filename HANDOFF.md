@@ -19,13 +19,15 @@ Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo
 | Deterministic statistics | Done | `tests/test_normalize.py`, `test_stats.py`, `test_skills.py`, `test_dedupe.py` |
 | Brief validator | Done and proven | `tests/test_brief_validation.py` (a model claiming 900 postings gets dropped and flagged) |
 | UI, phone and laptop | Done, screenshots captured | `docs/screenshots/`, taken from the running app |
-| Tests | 35 passing, no network, no keys | `python -m pytest tests -q` |
+| Tests | 52 passing, no network, no keys | `python -m pytest tests -q` |
 | Evals | 6 cases, 22 assertions, all passing | `python evals/run_evals.py`, output in `docs/eval-output.txt` |
 | README, write-up, walkthrough script | Done | `README.md`, `WRITE-UP.md`, `docs/write-up.pdf`, `docs/walkthrough-script.md` |
 | Live model path (Gemini) | **Proven on the fixture dataset**, 13 Dec | `docs/performance.md`; run logs in `samples/*/run-meta.json` |
 | Structured logging | Done | `app/logging.py`; one JSON line per node, model call and provider call |
 | Startup config validation | Done | `app/config.py` (`ConfigError`), `scripts/check_config.py`, `tests/test_config.py` |
 | CI | Done | `.github/workflows/ci.yml` runs tests, evals and the config check on every push |
+| Regression tests for the two live bugs | Done | `tests/test_live_path_contract.py`: the analysis prompt must carry the posting text, and a failed model call must appear in `run_notes.model_failures` and in the brief's banner |
+| Render blueprint | Done, untested against Render | `render.yaml`, secrets marked `sync: false` so they are asked for at deploy time |
 
 ## What is NOT proven, in order of risk
 
