@@ -1,6 +1,6 @@
 # Talent market brief: Data Analyst in Bengaluru
 
-*Generated 2026-12-13T18:05:31+00:00 · 15 postings analysed · source: fixture*
+*Generated 2026-12-13T19:23:12+00:00 · 15 postings analysed · source: fixture*
 
 ## Summary
 

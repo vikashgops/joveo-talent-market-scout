@@ -1,20 +1,20 @@
 {
   "request": {
     "role": "Software engineer",
-    "location": "Texas",
+    "location": "Austin",
     "seniority": null,
     "work_mode": null,
     "currency": null,
-    "extra_details": "specialism: backend Could you be more specific about which city or metro area in Texas? -> Austin"
+    "extra_details": "specialism: backend"
   },
-  "generated_at": "2026-12-13T18:05:32+00:00",
+  "generated_at": "2026-12-13T19:23:13+00:00",
   "summary": "39 postings for this role, from 3 employers. 0% of them disclose pay.",
   "volume": {
     "postings_analysed": 39,
     "postings_discovered": 46,
     "posted_last_7_days": 8,
     "posted_last_30_days": 19,
-    "median_age_days": 37.0,
+    "median_age_days": 37.1,
     "top_employers": [
       {
         "company": "Figma",
@@ -320,13 +320,20 @@
       }
     ],
     "model_failures": [],
+    "retrieval": {
+      "retriever": "bm25",
+      "corpus_chunks": 234,
+      "passages": 6,
+      "top_score": 11.8065,
+      "query": "Software engineer Austin Figma Security TypeScript Python AWS Communication requirements experience salary"
+    },
     "plan": {
       "title_variants": [
         "Software engineer",
         "Software engineer II",
         "Senior Software engineer"
       ],
-      "location": "Texas",
+      "location": "Austin",
       "country_code": "us",
       "date_range_days": 30,
       "target_postings": 60,

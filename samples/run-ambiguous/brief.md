@@ -1,6 +1,6 @@
-# Talent market brief: Software engineer in Texas
+# Talent market brief: Software engineer in Austin
 
-*Generated 2026-12-13T18:05:32+00:00 · 39 postings analysed · source: fixture*
+*Generated 2026-12-13T19:23:13+00:00 · 39 postings analysed · source: fixture*
 
 ## Summary
 
@@ -61,7 +61,7 @@
 - Postings discovered: 46, analysed: 39
 - Broaden attempts: 0
 - Source: fixture
-- Search plan: Software engineer, Software engineer II, Senior Software engineer in Texas (30 days, country us)
+- Search plan: Software engineer, Software engineer II, Senior Software engineer in Austin (30 days, country us)
 - Questions asked and answers given:
   - Could you be more specific about which kind of engineer? -> Software engineer, backend
   - Could you be more specific about which city or metro area in Texas? -> Austin

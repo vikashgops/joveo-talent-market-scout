@@ -7,7 +7,7 @@
     "currency": null,
     "extra_details": null
   },
-  "generated_at": "2026-12-13T18:05:31+00:00",
+  "generated_at": "2026-12-13T19:23:12+00:00",
   "summary": "15 postings for this role, from 15 employers. 67% of them disclose pay.",
   "volume": {
     "postings_analysed": 15,
@@ -196,6 +196,13 @@
   "run_notes": {
     "questions_asked": [],
     "model_failures": [],
+    "retrieval": {
+      "retriever": "bm25",
+      "corpus_chunks": 15,
+      "passages": 6,
+      "top_score": 6.2451,
+      "query": "Data Analyst Bengaluru SQL Communication Data Visualisation Python Excel Power BI requirements experience salary"
+    },
     "plan": {
       "title_variants": [
         "Data Analyst",
