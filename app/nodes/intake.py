@@ -58,7 +58,7 @@ def make_intake_node(deps: Deps):
         # A role, a comma and a place needs no model call: the rules read it, and the
         # plan comes with it, which is most of the pause's latency gone.
         hint = hint_for(text, default_country=deps.settings.default_country,
-                        target_postings=15)
+                        target_postings=20)
         if hint is not None:
             request_dict, plan_dict = hint
             request = HiringRequest(**request_dict)

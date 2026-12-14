@@ -20,7 +20,7 @@ def _fallback_plan(request: dict[str, Any], country: str) -> SearchPlan:
         location=request.get("location") or "India",
         country_code=country,
         date_range_days=30,
-        target_postings=15,
+        target_postings=20,
         rationale="deterministic fallback plan",
     )
 
@@ -65,7 +65,7 @@ def make_plan_node(deps: Deps):
         # The country code is a fact about the location, not a judgement call.
         if plan.country_code.lower() not in VALID_COUNTRIES:
             plan.country_code = country
-        plan.target_postings = max(15, min(plan.target_postings, deps.settings.max_postings))
+        plan.target_postings = max(20, min(plan.target_postings, deps.settings.max_postings))
         plan.date_range_days = max(7, min(plan.date_range_days, 180))
         if not plan.title_variants:
             plan.title_variants = [request.get("role") or "Analyst"]

@@ -1,0 +1,14 @@
+{
+  "request": "Engineer, Texas",
+  "llm_provider": "google",
+  "llm_model": "gemini-3.5-flash-lite",
+  "jobs_provider": "fixture",
+  "batch_size": 20,
+  "wall_seconds": 7.8,
+  "llm_calls": 8,
+  "tokens_in": 17146,
+  "tokens_out": 1545,
+  "tokens_total": 18691,
+  "postings_analysed": 20,
+  "generated_at": "2026-12-14T12:15:17Z"
+}

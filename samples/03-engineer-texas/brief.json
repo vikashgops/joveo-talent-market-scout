@@ -1,0 +1,110 @@
+{
+  "request": {
+    "role": "Engineer",
+    "location": "Austin",
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "extra_details": "eng_type -> Software engineer, backend"
+  },
+  "generated_at": "2026-12-14T12:15:17+00:00",
+  "summary": "We analysed 20 postings for your Engineer search in Austin. The market evidence is thin, showing 0 salary disclosures.",
+  "volume": {
+    "postings_analysed": 20,
+    "postings_discovered": 20,
+    "posted_last_7_days": 0,
+    "posted_last_30_days": 2,
+    "median_age_days": 47.8,
+    "top_employers": [
+      {
+        "company": "Figma",
+        "postings": 20
+      }
+    ],
+    "distinct_employers": 1
+  },
+  "compensation": {
+    "currency": "USD",
+    "period": "year",
+    "postings_disclosed": 0,
+    "postings_total": 20,
+    "share_disclosed": 0.0,
+    "median": null,
+    "p25": null,
+    "p75": null,
+    "minimum": null,
+    "maximum": null,
+    "converted_periods": {},
+    "note": null
+  },
+  "skills": [],
+  "insights": [
+    {
+      "claim": "There are 20 total postings analysed from 1 distinct employer in the dataset.",
+      "evidence_count": 20,
+      "basis": "volume.postings_analysed",
+      "confidence": "High",
+      "confidence_reason": "20 of 20 postings support it (100% of the pool)"
+    },
+    {
+      "claim": "Only 2 postings were posted in the last 30 days, with 0 posted in the last 7 days.",
+      "evidence_count": 2,
+      "basis": "volume.posted_last_30_days",
+      "confidence": "Low",
+      "confidence_reason": "only 2 of 20 postings support it, directional only"
+    }
+  ],
+  "recommendations": {
+    "title": "Software Engineer",
+    "salary_band": "too few disclosed salaries to publish a band",
+    "skills": [
+      "Communication"
+    ]
+  },
+  "hiring_outlook": "Hard to fill",
+  "outlook_reason": "thin market signal: 20 postings from 1 employers, which usually means scarce supply or a niche role",
+  "run_notes": {
+    "questions_asked": [
+      {
+        "question": "eng_type",
+        "answer": "Software engineer, backend"
+      },
+      {
+        "question": "location",
+        "answer": "Austin"
+      }
+    ],
+    "model_failures": [],
+    "retrieval": {
+      "retriever": "bm25",
+      "corpus_chunks": 121,
+      "passages": 6,
+      "top_score": 1.8667,
+      "query": "Engineer Austin requirements experience salary"
+    },
+    "plan": {
+      "title_variants": [
+        "Backend Software Engineer",
+        "Back End Developer",
+        "Software Engineer, Backend",
+        "Backend Engineer",
+        "Java Backend Engineer"
+      ],
+      "location": "Austin, TX",
+      "country_code": "us",
+      "date_range_days": 30,
+      "target_postings": 20,
+      "rationale": "Targeting standard backend engineering titles in Austin to capture the local software market over the past month."
+    },
+    "plan_edited_by_user": false,
+    "postings_discovered": 20,
+    "postings_analysed": 20,
+    "broaden_attempts": 0,
+    "provider": "fixture",
+    "assumptions": [],
+    "warnings": [
+      "dropped insight with no evidence: Compensation data is not disclosed, with 0 out of 20 postings showing ",
+      "salary band withheld: fewer disclosed salaries than the publish floor"
+    ]
+  }
+}

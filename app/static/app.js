@@ -419,7 +419,7 @@ function renderBrief(snap) {
 
     <section class="card">
       <h3>Skills in demand</h3>
-      <div class="table-scroll"><table>
+      <div class="table-scroll"><table class="skills">
         ${skills.map((s) => `<tr>
           <td>${esc(s.skill)}</td>
           <td class="bar-cell"><div class="bar"><span style="width:${Math.round((s.postings / maxCount) * 100)}%"></span></div></td>
@@ -451,7 +451,7 @@ function renderBrief(snap) {
 
     <section class="card">
       <h3>Top employers</h3>
-      <div class="table-scroll"><table>${(volume.top_employers || []).map((row) =>
+      <div class="table-scroll"><table class="employers">${(volume.top_employers || []).map((row) =>
         `<tr><td>${esc(row.company)}</td><td class="num">${row.postings}</td></tr>`).join("")}</table></div>
     </section>
 

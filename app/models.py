@@ -193,6 +193,13 @@ class RunNotes(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class Recommendation(BaseModel):
+    """What to advertise: a title, the computed band, and the skills to lead with."""
+    title: str
+    salary_band: str
+    skills: list[str] = Field(default_factory=list, max_length=8)
+
+
 class Brief(BaseModel):
     request: HiringRequest
     generated_at: str
@@ -201,7 +208,7 @@ class Brief(BaseModel):
     compensation: SalaryStats
     skills: list[SkillStat]
     insights: list[FinalInsight]
-    recommendations: dict[str, Any]
+    recommendations: Recommendation
     hiring_outlook: Outlook
     outlook_reason: str
     run_notes: RunNotes

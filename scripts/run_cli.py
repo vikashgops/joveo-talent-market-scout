@@ -48,8 +48,15 @@ def main() -> int:
             break
         payload = pending[0].value
         if payload.get("stage") == "clarify" and rounds < 2:
-            asked.append({"round": rounds + 1, "questions": payload.get("questions", [])})
-            state = graph.invoke(Command(resume={"answers": json.loads(args.answers)}), config)
+            # Record what was asked and what was answered: the assessment asks for the
+            # questions the agent asked, and an answer without its question is half a record.
+            answers = json.loads(args.answers)
+            asked.append({
+                "round": rounds + 1,
+                "questions": payload.get("questions", []),
+                "answers_given": [{"id": key, "answer": value} for key, value in answers.items()],
+            })
+            state = graph.invoke(Command(resume={"answers": answers}), config)
             rounds += 1
             continue
         if payload.get("stage") == "plan":

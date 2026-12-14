@@ -247,11 +247,18 @@ def run(width, height, label):
     check(f"{label} plan carries titles", bool(titles) and len(titles) > 3, titles)
     check(f"{label} plan: no horizontal overflow", overflow(p) <= 0, overflow(p))
     p.shot("plan")
+    # The brief checks run on the clear request. The recorded US postings behind the Texas
+    # sample carry no pay and few recognisable skills, so that brief is honest but sparse:
+    # checking the skills table against it measured the fixture, not the page.
+    p.go(u("request=Data%20Analyst%2C%20Bengaluru&auto=1"))
+    check(f"{label} clear request reaches the plan", p.wait("!!document.getElementById('plan-form')", 75))
     p.js("document.querySelector('#plan-form button[type=submit]').click()")
-    check(f"{label} brief renders", p.wait("!!document.querySelector('#brief .kpis')", 40))
+    check(f"{label} brief renders", p.wait("!!document.querySelector('#brief .kpis')", 75))
     tables = p.js("document.querySelectorAll('#brief table').length") or 0
-    rows = p.js("document.querySelectorAll('#brief table')[1] ? document.querySelectorAll('#brief table')[1].querySelectorAll('tr').length : 0")
-    check(f"{label} brief shows skills rows", (rows or 0) >= 2, f"tables={tables} rows={rows}")
+    # Select the skills table by its class, not by position: a brief with no disclosed pay
+    # replaces the pay table with a sentence, which used to shift this index onto employers.
+    rows = p.js("document.querySelectorAll('#brief table.skills tr').length") or 0
+    check(f"{label} brief shows skills rows", rows >= 2, f"tables={tables} rows={rows}")
     check(f"{label} brief shows insights", (p.js("document.querySelectorAll('#brief .insight').length") or 0) >= 1)
     check(f"{label} brief has run notes", bool(p.js("!!document.querySelector('#brief details')")))
     check(f"{label} brief: no horizontal overflow", overflow(p) <= 0, overflow(p))

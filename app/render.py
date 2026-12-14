@@ -85,9 +85,9 @@ def render_markdown(brief: Brief) -> str:
 
     lines.append("## Recommendations")
     lines.append("")
-    lines.append(f"- **Job title to advertise:** {brief.recommendations.get('title')}")
-    lines.append(f"- **Salary band:** {brief.recommendations.get('salary_band')}")
-    skills = brief.recommendations.get("skills") or []
+    lines.append(f"- **Job title to advertise:** {brief.recommendations.title}")
+    lines.append(f"- **Salary band:** {brief.recommendations.salary_band}")
+    skills = brief.recommendations.skills or []
     lines.append(f"- **Lead the job description with:** {', '.join(skills)}")
     lines.append("")
 

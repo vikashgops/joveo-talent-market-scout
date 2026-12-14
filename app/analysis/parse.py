@@ -59,7 +59,7 @@ def read_request(text: str) -> HiringRequest | None:
 
 
 def plan_for(request: HiringRequest, default_country: str = "in",
-             target_postings: int = 15) -> SearchPlan | None:
+             target_postings: int = 20) -> SearchPlan | None:
     """A search plan from the parsed request: the obvious titles, the stated place."""
     role = _clean(request.role)
     location = _clean(request.location)
@@ -82,7 +82,7 @@ def plan_for(request: HiringRequest, default_country: str = "in",
 
 
 def hint_for(text: str, default_country: str = "in",
-             target_postings: int = 15) -> tuple[dict[str, Any], dict[str, Any]] | None:
+             target_postings: int = 20) -> tuple[dict[str, Any], dict[str, Any]] | None:
     """Both halves the graph needs, or None to fall back to the model."""
     request = read_request(text)
     if request is None:

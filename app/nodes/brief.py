@@ -16,7 +16,7 @@ from ..deps import Deps
 from ..llm import LLMError
 from ..logging import get_logger, log_event
 from ..models import (AnswerRecord, Brief, BriefDraft, FinalInsight, HiringRequest, Insight,
-                      RunNotes, ScoutState, SearchPlan)
+                      Recommendation, RunNotes, ScoutState, SearchPlan)
 from ..prompts import BRIEF_SYSTEM
 from ..render import render_markdown
 from ..retrieval import RetrievalUnavailable, retrieve_for_brief
@@ -221,11 +221,11 @@ def make_brief_node(deps: Deps):
             compensation=compensation,
             skills=skills,
             insights=insights,
-            recommendations={
-                "title": draft.recommended_title,
-                "salary_band": band,
-                "skills": recommended_skills,
-            },
+            recommendations=Recommendation(
+                title=draft.recommended_title,
+                salary_band=band,
+                skills=recommended_skills,
+            ),
             hiring_outlook=outlook.get("label", draft.hiring_outlook),
             outlook_reason=outlook.get("reason", draft.outlook_reason),
             run_notes=notes,

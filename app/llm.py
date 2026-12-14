@@ -370,7 +370,7 @@ class StubLLM:
                 location=location,
                 country_code=country,
                 date_range_days=30,
-                target_postings=15,
+                target_postings=20,
                 rationale="stub plan",
             )
 
@@ -451,7 +451,7 @@ class StubLLM:
                     "location": plan.get("location", ""),
                     "country": plan.get("country_code", "in"),
                     "days": plan.get("date_range_days", 30),
-                    "limit": max(15, plan.get("target_postings", 15) // 2),
+                    "limit": max(15, plan.get("target_postings", 20) // 2),
                 })
             except Exception as exc:
                 errors.append(f"tool failed: {type(exc).__name__}: {exc}")
