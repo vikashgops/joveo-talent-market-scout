@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talent Market Scout</title>
+<meta name="description" content="Turn a hiring request into an evidence-backed market brief: postings, posted pay, skills in demand and how hard the role will be to fill.">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -12,47 +13,62 @@
     <div class="brand">
       <span class="mark" aria-hidden="true">TM</span>
       <div>
-        <h1>Talent Market Scout</h1>
-        <p class="tag">Turn a hiring request into an evidence-backed market brief.</p>
+        <p class="brand-name">Talent Market Scout</p>
+        <p class="tag">Evidence-backed market briefs for hiring teams.</p>
       </div>
     </div>
     <div class="badges" id="badges"></div>
   </div>
 </header>
 
-<main class="wrap">
-  <section class="card" id="start-card">
-    <p class="eyebrow">Start here</p>
-    <label class="label" for="request">Hiring request</label>
-    <div class="row">
-      <input id="request" type="text" placeholder="Role, location" autocomplete="off" spellcheck="false">
-      <button id="start" class="primary">Scout</button>
+<main>
+  <section class="wrap">
+    <div class="hero" id="start-card">
+      <p class="eyebrow">Talent market brief</p>
+      <h1 class="hero-title">Know the market before you write the job ad.</h1>
+      <p class="hero-sub">Give it a role and a place. It reads the postings, counts what they pay and what
+      they ask for, and prints a brief where every number is computed in Python and checked against the
+      postings before a word of prose reaches the page.</p>
+      <div class="row hero-row">
+        <label class="sr-only" for="request">Hiring request</label>
+        <input id="request" type="text" placeholder="Role, location, e.g. Data Analyst, Bengaluru" autocomplete="off" spellcheck="false">
+        <button id="start" class="primary">Scout</button>
+      </div>
+      <div class="chips" id="examples"></div>
+      <ul class="hero-points">
+        <li>Posted pay, not guesses</li>
+        <li>Skills counted per posting</li>
+        <li>Every claim checked</li>
+      </ul>
     </div>
-    <div class="chips" id="examples"></div>
-  </section>
 
-  <section class="card hidden" id="mode-card"></section>
+    <section class="card" id="samples-card">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">See a finished brief</p>
+          <h2>Two recorded runs</h2>
+        </div>
+        <p class="hint">Opens without starting a run.</p>
+      </div>
+      <div id="samples"><p class="hint">Loading samples…</p></div>
+    </section>
 
-  <section class="card hidden" id="progress-card" aria-live="polite">
-    <div class="strip" id="strip"></div>
-    <p class="status" id="status-line"></p>
-    <p class="hint" id="progress-note"></p>
-    <p class="elapsed-line"><span class="spinner" id="spinner"></span><span class="elapsed" id="elapsed">0s</span></p>
-  </section>
+    <section class="card note" id="mode-card"></section>
 
-  <section class="card hidden" id="pause-card"></section>
-  <section class="hidden" id="brief"></section>
+    <section class="card hidden" id="progress-card" aria-live="polite">
+      <div class="strip" id="strip"></div>
+      <p class="status" id="status-line"></p>
+      <p class="hint" id="progress-note"></p>
+      <p class="elapsed-line"><span class="spinner" id="spinner"></span><span class="elapsed" id="elapsed">0s</span></p>
+    </section>
 
-  <section class="card" id="samples-card">
-    <p class="eyebrow">No run needed</p>
-    <h2>Sample runs</h2>
-    <p class="hint">Recorded runs kept in the repo, openable without starting a new one.</p>
-    <div id="samples"><p class="hint">Loading samples…</p></div>
+    <section class="card hidden" id="pause-card"></section>
+    <section class="hidden" id="brief"></section>
   </section>
 </main>
 
 <footer class="wrap foot">
-  <p>Pay figures are posted pay, not measured wages. Numbers come from live postings and are counted, not generated.</p>
+  <p>Pay figures are posted pay, not measured wages. Numbers come from the postings and are counted, not generated.</p>
 </footer>
 <script src="/static/app.js"></script>
 </body>

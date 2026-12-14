@@ -1,14 +1,14 @@
 {
   "request": "Data Analyst, Bengaluru",
-  "llm_provider": "stub",
-  "llm_model": "stub",
+  "llm_provider": "google",
+  "llm_model": "gemini-3.5-flash-lite",
   "jobs_provider": "fixture",
   "batch_size": 20,
-  "wall_seconds": 0.0,
-  "llm_calls": 4,
-  "tokens_in": 0,
-  "tokens_out": 0,
-  "tokens_total": 0,
-  "postings_analysed": 15,
-  "generated_at": "2026-12-13T19:23:12Z"
+  "wall_seconds": 11.0,
+  "llm_calls": 7,
+  "tokens_in": 6611,
+  "tokens_out": 1973,
+  "tokens_total": 8584,
+  "postings_analysed": 21,
+  "generated_at": "2026-12-14T11:30:26Z"
 }

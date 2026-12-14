@@ -96,9 +96,8 @@ class GoogleLLM:
         #: Loud-failure bookkeeping: a live provider that errors must not look healthy.
         self.failures = 0
         self.last_error: str | None = None
-        self._clients: dict[str, Any] = {settings.llm_model: self.model}
-        self.router = ModelRouter(self._call_model, settings.llm_cheap_model, settings.llm_model) \
-            if settings.cost_routing else None
+        # The client has to exist before the map that holds it: reading self.model first
+        # raised AttributeError on the very first live run, which no stub test could catch.
         self.model = ChatGoogleGenerativeAI(
             model=settings.llm_model,
             google_api_key=settings.google_api_key,
@@ -106,6 +105,9 @@ class GoogleLLM:
             timeout=settings.llm_timeout,
             max_retries=settings.llm_max_retries,
         )
+        self._clients: dict[str, Any] = {settings.llm_model: self.model}
+        self.router = ModelRouter(self._call_model, settings.llm_cheap_model, settings.llm_model) \
+            if settings.cost_routing else None
 
     # -- usage -----------------------------------------------------------
     def _record_usage(self, usage: dict[str, int]) -> None:

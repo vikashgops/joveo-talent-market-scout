@@ -3,16 +3,16 @@
     "round": 1,
     "questions": [
       {
-        "id": "q1",
-        "question": "Could you be more specific about which kind of engineer?",
-        "why_it_matters": "Without it the search for Engineer is too broad",
-        "example_answer": "Software engineer, backend"
+        "id": "engineering_discipline",
+        "question": "What type of engineering role are you hiring for?",
+        "why_it_matters": "Engineering encompasses software, mechanical, civil, and other distinct specialties that require entirely different candidate pools.",
+        "example_answer": "Software engineer"
       },
       {
-        "id": "q2",
-        "question": "Could you be more specific about which city or metro area in Texas?",
-        "why_it_matters": "Without it the search for Engineer is too broad",
-        "example_answer": "Software engineer, backend"
+        "id": "texas_location",
+        "question": "Which city or metro area in Texas?",
+        "why_it_matters": "Texas is vast and candidates usually prefer local or remote work tied to specific major hubs like Austin, Dallas, or Houston.",
+        "example_answer": "Austin"
       }
     ]
   }

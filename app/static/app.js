@@ -128,15 +128,16 @@ async function boot() {
     const badges = [];
     const jobs = health.jobs || {};
     const noModel = Boolean(health.llm_stub_reason);
+    const modelName = health.llm_model && health.llm_provider !== "stub" ? " · " + esc(health.llm_model) : "";
+    // One quiet pill, and it must be true in every combination of the two keys.
     if (noModel && jobs.degraded) {
-      // One quiet pill, same facts as the mode card below it: no key here, so stub
-      // prose over a recorded fixture. It must not read as live data.
       badges.push(`<span class="badge warn">no-key demo · stub model, fixture data</span>`);
+    } else if (!noModel && jobs.degraded) {
+      badges.push(`<span class="badge warn">live model${modelName} · recorded postings</span>`);
+    } else if (noModel && !jobs.degraded) {
+      badges.push(`<span class="badge warn">live postings · stub model, no model key</span>`);
     } else {
-      badges.push(`<span class="badge">data: ${esc(jobs.provider || "unknown")}</span>`);
-      if (jobs.degraded) badges.push(`<span class="badge warn">fixture data, no jobs key</span>`);
-      badges.push(`<span class="badge">model: ${esc(health.llm_provider)}${health.llm_model && health.llm_provider !== "stub" ? " · " + esc(health.llm_model) : ""}</span>`);
-      if (noModel) badges.push(`<span class="badge warn">stub model, no API key</span>`);
+      badges.push(`<span class="badge">live · ${esc(health.llm_provider)}${modelName} · ${esc(jobs.provider || "jobs")}</span>`);
     }
     $("badges").innerHTML = badges.join("");
     renderMode(health);
@@ -165,13 +166,17 @@ function renderMode(health) {
   if (noModel) parts.push("the model is a deterministic stub, not an LLM");
   if (noJobs) parts.push("postings come from a recorded fixture dataset, not a live job board");
   $("mode-card").classList.remove("hidden");
+  const title = noModel && noJobs ? "This is the no-key demo"
+    : noModel ? "Live postings, stub model"
+    : noJobs ? "Live model, recorded postings"
+    : "Everything live";
   $("mode-card").innerHTML = `
-    <p class="eyebrow">About this demo</p>
-    <h2>This is the no-key demo</h2>
+    <p class="eyebrow">What you are looking at</p>
+    <h2>${title}</h2>
     <p class="hint">Right now ${parts.join(" and ")}. The graph, the statistics, the validator and the
     brief are the real ones: only the prose and the postings are fixed, which is why every number still
     traces back to a posting you can open.</p>
-    <p class="hint">With a model key and a jobs key the same code runs live, and the header badges and
+    <p class="hint">With a model key and a jobs key the same code runs live, and the header badge and
     each brief's run notes say which mode produced it.</p>`;
 }
 
@@ -441,11 +446,11 @@ async function loadSamples() {
   }
   $("samples").innerHTML = data.samples.map((sample) => `
     <div class="sample">
-      <div>
+      <div class="sample-main">
         <strong>${esc(sample.request.role)} in ${esc(sample.request.location)}</strong>
-        <div class="hint">${sample.postings} postings · ${esc(sample.outlook || "")}</div>
+        <span class="hint">${sample.postings} postings · ${esc(sample.outlook || "")}</span>
       </div>
-      <button data-sample="${esc(sample.name)}">Open</button>
+      <button data-sample="${esc(sample.name)}">Open brief</button>
     </div>`).join("");
   $("samples").addEventListener("click", (event) => {
     const button = event.target.closest("[data-sample]");

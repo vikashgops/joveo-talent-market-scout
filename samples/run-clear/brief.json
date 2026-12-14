@@ -7,15 +7,23 @@
     "currency": null,
     "extra_details": null
   },
-  "generated_at": "2026-12-13T19:23:12+00:00",
-  "summary": "15 postings for this role, from 15 employers. 67% of them disclose pay.",
+  "generated_at": "2026-12-14T11:30:26+00:00",
+  "summary": "We analyzed 21 postings discovered for Data Analyst roles in Bengaluru, with 12 posted in the last 7 days and 21 in the last 30 days. Compensation data is available for 16 of the postings, showing a median salary of 1750000 INR per year.",
   "volume": {
-    "postings_analysed": 15,
-    "postings_discovered": 41,
-    "posted_last_7_days": 10,
-    "posted_last_30_days": 15,
-    "median_age_days": 5.4,
+    "postings_analysed": 21,
+    "postings_discovered": 21,
+    "posted_last_7_days": 12,
+    "posted_last_30_days": 21,
+    "median_age_days": 6.1,
     "top_employers": [
+      {
+        "company": "Acko",
+        "postings": 1
+      },
+      {
+        "company": "Boat",
+        "postings": 1
+      },
       {
         "company": "Cars24",
         "postings": 1
@@ -39,119 +47,137 @@
       {
         "company": "Mamaearth",
         "postings": 1
-      },
-      {
-        "company": "Meesho",
-        "postings": 1
-      },
-      {
-        "company": "PhonePe",
-        "postings": 1
       }
     ],
-    "distinct_employers": 15
+    "distinct_employers": 21
   },
   "compensation": {
     "currency": "INR",
     "period": "year",
-    "postings_disclosed": 10,
-    "postings_total": 15,
-    "share_disclosed": 0.667,
+    "postings_disclosed": 16,
+    "postings_total": 21,
+    "share_disclosed": 0.762,
     "median": 1750000.0,
-    "p25": 1462500.0,
-    "p75": 1900000.0,
+    "p25": 1437500.0,
+    "p75": 2050000.0,
     "minimum": 1100000.0,
-    "maximum": 2200000.0,
+    "maximum": 2650000.0,
     "converted_periods": {
-      "year": 10
+      "year": 16
     },
     "note": null
   },
   "skills": [
     {
       "skill": "SQL",
-      "postings": 15,
+      "postings": 21,
       "share": 1.0,
       "variants": [
         "SQL"
       ]
     },
     {
-      "skill": "Communication",
-      "postings": 15,
-      "share": 1.0,
-      "variants": [
-        "Communication"
-      ]
-    },
-    {
-      "skill": "Data Visualisation",
-      "postings": 15,
-      "share": 1.0,
-      "variants": [
-        "Data Visualisation"
-      ]
-    },
-    {
       "skill": "Python",
-      "postings": 8,
-      "share": 0.533,
+      "postings": 10,
+      "share": 0.476,
       "variants": [
         "Python"
       ]
     },
     {
       "skill": "Excel",
-      "postings": 5,
+      "postings": 7,
       "share": 0.333,
       "variants": [
-        "Excel"
+        "Excel",
+        "Google Sheets"
       ]
     },
     {
       "skill": "Power BI",
-      "postings": 4,
-      "share": 0.267,
+      "postings": 6,
+      "share": 0.286,
       "variants": [
         "Power BI"
       ]
     },
     {
+      "skill": "Stakeholder Management",
+      "postings": 5,
+      "share": 0.238,
+      "variants": [
+        "stakeholder management"
+      ]
+    },
+    {
       "skill": "Tableau",
-      "postings": 4,
-      "share": 0.267,
+      "postings": 5,
+      "share": 0.238,
       "variants": [
         "Tableau"
       ]
     },
     {
-      "skill": "Stakeholder Management",
-      "postings": 3,
-      "share": 0.2,
+      "skill": "Data Modelling",
+      "postings": 5,
+      "share": 0.238,
       "variants": [
-        "Stakeholder Management"
+        "data modelling"
+      ]
+    },
+    {
+      "skill": "Databricks",
+      "postings": 3,
+      "share": 0.143,
+      "variants": [
+        "Databricks"
+      ]
+    },
+    {
+      "skill": "ETL",
+      "postings": 3,
+      "share": 0.143,
+      "variants": [
+        "data pipelines"
+      ]
+    },
+    {
+      "skill": "Spark",
+      "postings": 3,
+      "share": 0.143,
+      "variants": [
+        "PySpark"
+      ]
+    },
+    {
+      "skill": "Statistics",
+      "postings": 3,
+      "share": 0.143,
+      "variants": [
+        "statistics",
+        "A/B testing"
+      ]
+    },
+    {
+      "skill": "DAX",
+      "postings": 3,
+      "share": 0.143,
+      "variants": [
+        "DAX"
       ]
     },
     {
       "skill": "dbt",
       "postings": 3,
-      "share": 0.2,
+      "share": 0.143,
       "variants": [
         "dbt"
       ]
     },
     {
-      "skill": "Data Modelling",
-      "postings": 3,
-      "share": 0.2,
-      "variants": [
-        "Data Modelling"
-      ]
-    },
-    {
       "skill": "Airflow",
       "postings": 3,
-      "share": 0.2,
+      "share": 0.143,
       "variants": [
         "Airflow"
       ]
@@ -159,70 +185,83 @@
   ],
   "insights": [
     {
-      "claim": "SQL is the most requested skill, named in 15 postings",
-      "evidence_count": 15,
-      "basis": "skills.sql",
+      "claim": "SQL appears in all 21 analyzed postings.",
+      "evidence_count": 21,
+      "basis": "skills.SQL.share",
       "confidence": "High",
-      "confidence_reason": "15 of 15 postings support it (100% of the pool)"
+      "confidence_reason": "21 of 21 postings support it (100% of the pool)"
     },
     {
-      "claim": "Disclosed pay centres on INR 1,750,000 a year",
+      "claim": "Python is required in 10 out of 21 postings.",
       "evidence_count": 10,
-      "basis": "compensation.median",
+      "basis": "skills.Python.share",
       "confidence": "Medium",
-      "confidence_reason": "10 of 15 postings support it (67% of the pool)"
+      "confidence_reason": "10 of 21 postings support it (48% of the pool)"
     },
     {
-      "claim": "15 employers are hiring for this role",
-      "evidence_count": 15,
-      "basis": "volume.distinct_employers",
+      "claim": "Excel is requested in 7 out of 21 postings.",
+      "evidence_count": 7,
+      "basis": "skills.Excel.share",
+      "confidence": "Medium",
+      "confidence_reason": "7 of 21 postings support it (33% of the pool)"
+    },
+    {
+      "claim": "Power BI is found in 6 out of 21 postings.",
+      "evidence_count": 6,
+      "basis": "skills.Power BI.share",
+      "confidence": "Medium",
+      "confidence_reason": "6 of 21 postings support it (29% of the pool)"
+    },
+    {
+      "claim": "Compensation is disclosed for 16 out of 21 total postings.",
+      "evidence_count": 16,
+      "basis": "compensation.share_disclosed",
       "confidence": "High",
-      "confidence_reason": "15 of 15 postings support it (100% of the pool)"
+      "confidence_reason": "16 of 21 postings support it (76% of the pool)"
     }
   ],
   "recommendations": {
     "title": "Data Analyst",
-    "salary_band": "INR 1,462,500 to 1,900,000 (median 1,750,000; n=10)",
+    "salary_band": "INR 1,437,500 to 2,050,000 (median 1,750,000; n=16)",
     "skills": [
       "SQL",
-      "Communication",
-      "Data Visualisation",
       "Python",
-      "Excel"
+      "Excel",
+      "Power BI",
+      "Stakeholder Management"
     ]
   },
   "hiring_outlook": "Competitive",
-  "outlook_reason": "15 postings across 15 employers: enough activity to compete on pay and clarity, not enough to call it easy",
+  "outlook_reason": "21 postings across 21 employers: enough activity to compete on pay and clarity, not enough to call it easy",
   "run_notes": {
     "questions_asked": [],
     "model_failures": [],
     "retrieval": {
       "retriever": "bm25",
-      "corpus_chunks": 15,
+      "corpus_chunks": 21,
       "passages": 6,
-      "top_score": 6.2451,
-      "query": "Data Analyst Bengaluru SQL Communication Data Visualisation Python Excel Power BI requirements experience salary"
+      "top_score": 7.196,
+      "query": "Data Analyst Bengaluru SQL Python Excel Power BI Stakeholder Management Tableau requirements experience salary"
     },
     "plan": {
       "title_variants": [
         "Data Analyst",
-        "Data Analyst II",
-        "Senior Data Analyst"
+        "Business Analyst",
+        "Data Analytics Engineer",
+        "MIS Analyst"
       ],
       "location": "Bengaluru",
       "country_code": "in",
       "date_range_days": 30,
-      "target_postings": 60,
-      "rationale": "stub plan"
+      "target_postings": 50,
+      "rationale": "Bengaluru has a high volume of data roles, so a 30-day window and 50 target postings will provide a reliable market sample using standard industry job titles."
     },
     "plan_edited_by_user": false,
-    "postings_discovered": 41,
-    "postings_analysed": 15,
+    "postings_discovered": 21,
+    "postings_analysed": 21,
     "broaden_attempts": 0,
     "provider": "fixture",
     "assumptions": [],
-    "warnings": [
-      "model: deterministic stub, not a live LLM (LLM_PROVIDER=stub, so the deterministic stub is running)"
-    ]
+    "warnings": []
   }
 }

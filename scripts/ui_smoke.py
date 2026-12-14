@@ -222,8 +222,11 @@ def run(width, height, label):
     p = Page(width, height, label)
     p.go(u())
     p.wait("document.getElementById('badges').children.length > 0")
-    check(f"{label} home: mode card explains the no-key demo",
-          p.js("!document.getElementById('mode-card').classList.contains('hidden') && document.getElementById('mode-card').textContent.includes('no-key demo')"))
+    mode_text = p.js("(document.getElementById('mode-card') || {}).textContent || ''")
+    check(f"{label} home: mode card explains which mode is running",
+          bool(p.js("!document.getElementById('mode-card').classList.contains('hidden')")) and
+          ("no-key demo" in mode_text or "recorded postings" in mode_text or "Everything live" in mode_text),
+          mode_text[:80])
     check(f"{label} home: samples listed", (p.js("document.querySelectorAll('#samples .sample').length") or 0) >= 2)
     check(f"{label} home: no horizontal overflow", overflow(p) <= 0, overflow(p))
     p.shot("home")
