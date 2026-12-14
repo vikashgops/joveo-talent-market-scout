@@ -13,7 +13,7 @@ Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed marke
 
 | Check | Result | Reproduce |
 | --- | --- | --- |
-| Unit and integration tests | **96 passed** | `python -m pytest tests -q` |
+| Unit and integration tests | **98 passed** | `python -m pytest tests -q` |
 | Behavioural evals (7 scenarios) | **7/7 cases, 26 assertions** | `python evals/run_evals.py` |
 | Browser click-through, 390px and 1280px | **42 checks, 0 failures** | `python scripts/ui_smoke.py` |
 | Retrieval quality | **4/4 assertions** (a term in one posting finds it) | part of the evals run |
@@ -152,7 +152,7 @@ python scripts/run_cli.py --request "Engineer, Texas" \
 python -m pytest tests -q
 ```
 
-96 tests, no network and no API key needed:
+98 tests, no network and no API key needed:
 
 - `test_normalize.py` salary shapes (annual, hourly, monthly, LPA, absent), currency detection, annualisation, predicted pay exclusion
 - `test_skills.py` alias merging, counted once per posting, reporting floor
