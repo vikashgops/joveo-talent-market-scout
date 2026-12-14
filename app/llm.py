@@ -28,7 +28,8 @@ class LLMError(RuntimeError):
 
 class LLMClient(Protocol):
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
-                   context: dict[str, Any] | None = None) -> BaseModel: ...
+                   context: dict[str, Any] | None = None,
+                   max_output_tokens: int | None = None) -> BaseModel: ...
 
     def tool_loop(self, *, system: str, user: str, tools: list[Any],
                   context: dict[str, Any] | None = None, max_rounds: int = 3) -> dict[str, Any]: ...
@@ -155,13 +156,17 @@ class GoogleLLM:
 
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
-                   context: dict[str, Any] | None = None) -> BaseModel:
+                   context: dict[str, Any] | None = None,
+                   max_output_tokens: int | None = None) -> BaseModel:
         if self.router is not None:
             return self._structured_routed(system=system, user=user, schema=schema)
 
         from langchain_core.messages import HumanMessage, SystemMessage
 
-        runnable = self.model.with_structured_output(schema, include_raw=True)
+        # A cap on the answer's length is the cheapest latency control there is: the
+        # brief is asked for a fixed shape, so it does not need room to ramble.
+        model = self.model.bind(max_output_tokens=max_output_tokens) if max_output_tokens else self.model
+        runnable = model.with_structured_output(schema, include_raw=True)
         messages = [SystemMessage(content=system), HumanMessage(content=user)]
         before = dict(self.usage)
         with timed(self.log, "llm.structured", model=self.settings.llm_model,
@@ -320,7 +325,8 @@ class StubLLM:
 
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
-                   context: dict[str, Any] | None = None) -> BaseModel:
+                   context: dict[str, Any] | None = None,
+                   max_output_tokens: int | None = None) -> BaseModel:
         from .models import (AnswerRecord, BriefDraft, ClarifyingQuestion, ClarifyingQuestions,
                              HiringRequest, Insight, RequestParse, SearchPlan)
 

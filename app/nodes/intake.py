@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ..analysis.parse import hint_for
 from ..deps import Deps
 from ..llm import LLMError
 from ..logging import get_logger, log_event
@@ -54,6 +55,23 @@ def make_intake_node(deps: Deps):
         text = state.get("request_text", "")
         errors: list[str] = []
         log = get_logger("node.intake")
+        # A role, a comma and a place needs no model call: the rules read it, and the
+        # plan comes with it, which is most of the pause's latency gone.
+        hint = hint_for(text, default_country=deps.settings.default_country,
+                        target_postings=15)
+        if hint is not None:
+            request_dict, plan_dict = hint
+            request = HiringRequest(**request_dict)
+            log_event(log, "node.intake", run_id=state.get("run_id"), stage="intake",
+                      outcome="deterministic",
+                      detail=f"role={request.role!r} location={request.location!r} ambiguities=0")
+            return {
+                "request": request.model_dump(),
+                "ambiguities": deterministic_ambiguities(request),
+                "plan_hint": plan_dict,
+                "stage": "intake",
+                "errors": [],
+            }
         try:
             parsed = deps.llm.structured(system=INTAKE_SYSTEM, user=text, schema=RequestParse,
                                          context={"request_text": text})

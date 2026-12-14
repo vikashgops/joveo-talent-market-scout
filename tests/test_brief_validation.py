@@ -16,7 +16,7 @@ class LyingLLM:
     def __getattr__(self, name):
         return getattr(self.inner, name)
 
-    def structured(self, *, system, user, schema, context=None):
+    def structured(self, *, system, user, schema, context=None, max_output_tokens=None):
         from app.models import BriefDraft, Insight
         if schema.__name__ == "BriefDraft":
             return BriefDraft(

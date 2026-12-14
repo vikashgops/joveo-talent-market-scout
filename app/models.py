@@ -220,6 +220,7 @@ class ScoutState(TypedDict, total=False):
     clarification_rounds: int
     search_plan: dict[str, Any]      # SearchPlan
     cached_plan: dict[str, Any]      # a plan reused from an identical earlier search
+    plan_hint: dict[str, Any]        # a plan read from the request by rule, no model call
     plan_approved: bool
     plan_edited_by_user: bool
     postings: list[dict[str, Any]]   # Posting

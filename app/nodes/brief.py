@@ -139,6 +139,7 @@ def make_brief_node(deps: Deps):
                          "(quote specifics from these, never invent a number from them):\n"
                          + passages_text if passages_text else "")),
                 schema=BriefDraft,
+                max_output_tokens=700,
                 context={"request": request_dict, "role": request_dict.get("role"),
                          "volume": volume, "compensation": compensation,
                          "skills": skills, "outlook": outlook},

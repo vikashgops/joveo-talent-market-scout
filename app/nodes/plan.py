@@ -32,7 +32,15 @@ def make_plan_node(deps: Deps):
         errors: list[str] = []
         log = get_logger("node.plan")
         plan: SearchPlan | None = None
-        if state.get("cached_plan"):
+        if state.get("plan_hint"):
+            try:
+                plan = SearchPlan(**state["plan_hint"])
+                log_event(log, "node.plan", run_id=state.get("run_id"), stage="planned",
+                          outcome="deterministic",
+                          detail=f"target={plan.target_postings} variants={len(plan.title_variants)}")
+            except (TypeError, ValueError):
+                plan = None
+        if plan is None and state.get("cached_plan"):
             try:
                 plan = SearchPlan(**state["cached_plan"])
                 log_event(log, "node.plan", run_id=state.get("run_id"), stage="planned",
