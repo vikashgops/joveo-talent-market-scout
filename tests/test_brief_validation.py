@@ -51,3 +51,21 @@ def test_fabricated_evidence_is_dropped_and_flagged():
     assert brief["recommendations"]["salary_band"] != "INR 90,00,000"
     assert "Quantum Computing" not in brief["recommendations"]["skills"]
     assert brief["hiring_outlook"] != "Favourable"     # the written rule wins over the model
+
+
+def test_pay_in_prose_is_written_the_way_the_tables_write_it():
+    from app.analysis.stats import money_text
+    from app.nodes.brief import money_in_prose
+
+    assert money_text(1750000, "INR") == "INR 17,50,000"
+    assert money_text(2050000, "INR") == "INR 20,50,000"
+    assert money_text(120000, "USD") == "USD 120,000"
+
+    comp = {"currency": "INR", "median": 1750000, "p25": 1437500, "p75": 2050000}
+    prose = ("Compensation is disclosed in 16 of 21 postings, showing a median salary of 1750000 INR "
+             "per year, with a middle 50% of 1437500 to 2050000.")
+    written = money_in_prose(prose, comp)
+    assert "1750000" not in written and "INR 17,50,000" in written
+    assert "INR 14,37,500" in written and "INR 20,50,000" in written
+    # Counts are not money and must survive untouched.
+    assert "16 of 21 postings" in written

@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from ..analysis.stats import MIN_POSTINGS_FOR_BAND, confidence_for, salary_band_text
+from ..analysis.stats import MIN_POSTINGS_FOR_BAND, confidence_for, money_text, salary_band_text
 from ..deps import Deps
 from ..llm import LLMError
 from ..logging import get_logger, log_event
@@ -21,6 +21,39 @@ from ..prompts import BRIEF_SYSTEM
 from ..render import render_markdown
 from ..retrieval import RetrievalUnavailable, retrieve_for_brief
 from .common import short
+
+
+_PROSE_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def money_in_prose(text: str, compensation: dict[str, Any]) -> str:
+    """Write the brief's pay figures the way the tables write them.
+
+    The model is told the computed numbers, and it tends to print them bare: "a median
+    salary of 1750000 INR per year" reads like a database dump. Any number in the prose
+    that equals one of the computed pay statistics is replaced with the formatted one;
+    every other number is left alone, because posting counts and shares are already fine.
+    """
+    if not text:
+        return text
+    currency = compensation.get("currency")
+    known = {round(float(compensation[key])): compensation[key]
+             for key in ("median", "p25", "p75")
+             if isinstance(compensation.get(key), (int, float))}
+    if not known:
+        return text
+
+    def swap(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        try:
+            value = round(float(raw.replace(",", "")))
+        except ValueError:
+            return raw
+        if value in known and value >= 1000:
+            return money_text(value, currency)
+        return raw
+
+    return _PROSE_NUMBER.sub(swap, text)
 
 
 def _numbers_in(value: Any) -> set[float]:
@@ -216,7 +249,7 @@ def make_brief_node(deps: Deps):
         brief = Brief(
             request=HiringRequest(**request_dict),
             generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            summary=draft.summary,
+            summary=money_in_prose(draft.summary, compensation),
             volume=volume,
             compensation=compensation,
             skills=skills,

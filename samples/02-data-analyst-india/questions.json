@@ -3,11 +3,12 @@
     "round": 1,
     "questions": [
       {
-        "id": "city",
-        "question": "Which city in India - Bengaluru, Mumbai, Delhi, or remote?",
-        "why_it_matters": "Different cities have different job markets and office requirements.",
-        "example_answer": "Bengaluru"
+        "id": "city_or_region",
+        "question": "Which city or region in India?",
+        "why_it_matters": "Determines the specific job market and local listings",
+        "example_answer": "Bangalore"
       }
-    ]
+    ],
+    "answers_given": []
   }
 ]

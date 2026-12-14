@@ -31,6 +31,28 @@ def make_fetch_node(deps: Deps):
         raw = [Posting(**row) for row in run.get("postings", [])]
         errors.extend(run.get("errors", []))
 
+        if not raw:
+            # The model drives the tool, but a rate limit or a bad model day must not turn
+            # into an empty brief: fall back to the same tool, called with the plan's own
+            # titles, and say in the run notes that the search was run deterministically.
+            try:
+                fallback = deps.search_tool.invoke({
+                    "titles": list(plan.get("title_variants") or [request.get("role") or "Analyst"])[:3],
+                    "location": plan.get("location", ""),
+                    "country": plan.get("country_code", "in"),
+                    "days": plan.get("date_range_days", 30),
+                    "limit": max(15, int(plan.get("target_postings") or 15)),
+                })
+                raw = [Posting(**row) for row in (fallback or {}).get("postings", [])]
+                if raw:
+                    run["queries"] = list(run.get("queries") or []) + list(fallback.get("queries") or [])
+                    errors.append("fetch: the model did not drive the search tool, so the plan's "
+                                  "titles were searched directly")
+                    log_event(log, "node.fetch", run_id=state.get("run_id"), stage="fetched",
+                              outcome="deterministic", postings=len(raw))
+            except Exception as exc:  # noqa: BLE001 - an empty market is a valid outcome
+                errors.append(f"fetch: fallback search failed ({type(exc).__name__})")
+
         relevant, irrelevant = filter_relevant(raw, plan.get("title_variants", []))
         relevant = sort_recent(relevant)
         kept, duplicates = dedupe(relevant)

@@ -4,24 +4,24 @@
     "questions": [
       {
         "id": "engineering_discipline",
-        "question": "What type of engineering discipline?",
-        "why_it_matters": "It determines the core technical skills and job requirements.",
-        "example_answer": "Software Engineer"
+        "question": "What type of engineer - software, mechanical, or civil?",
+        "why_it_matters": "Determines the specific job postings and industry filters needed.",
+        "example_answer": "Software engineer"
       },
       {
         "id": "texas_location",
         "question": "Which city or metro area in Texas?",
-        "why_it_matters": "Texas is large and job markets vary significantly by region.",
+        "why_it_matters": "Texas is very large and hiring is usually localized to specific cities.",
         "example_answer": "Austin"
       }
     ],
     "answers_given": [
       {
-        "question": "eng_type",
+        "id": "eng_type",
         "answer": "Software engineer, backend"
       },
       {
-        "question": "location",
+        "id": "location",
         "answer": "Austin"
       }
     ]

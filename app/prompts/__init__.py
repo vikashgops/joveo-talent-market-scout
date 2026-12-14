@@ -103,6 +103,8 @@ You are given computed statistics and must write prose that agrees with them exa
   statistics, and the skills to lead the job description with, taken from the computed skill
   list.
 - Plain English. A CSM should be able to read it to a client without translating.
+- Write pay exactly as the statistics give it, currency code included and grouped for
+  reading ("INR 17,50,000"), never as a bare number like 1750000.
 - Be short. The summary is two sentences. Return exactly three insights, each one
   sentence. The outlook reason is one sentence. Nothing else needs saying.
 - If the evidence is thin, say so in the insight rather than making the claim stronger.

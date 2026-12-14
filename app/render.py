@@ -9,10 +9,13 @@ from __future__ import annotations
 from .models import Brief
 
 
+from .analysis.stats import money_text
+
+
 def _money(value: float | None, currency: str) -> str:
     if value is None:
         return "n/a"
-    return f"{currency} {value:,.0f}"
+    return money_text(value, currency)
 
 
 def render_markdown(brief: Brief) -> str:

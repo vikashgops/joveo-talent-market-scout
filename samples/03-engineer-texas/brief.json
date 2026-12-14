@@ -7,8 +7,8 @@
     "currency": null,
     "extra_details": "eng_type -> Software engineer, backend"
   },
-  "generated_at": "2026-12-14T12:15:17+00:00",
-  "summary": "We analysed 20 postings for your Engineer search in Austin. The market evidence is thin, showing 0 salary disclosures.",
+  "generated_at": "2026-12-14T12:26:00+00:00",
+  "summary": "We analyzed 20 postings for Software Engineer, backend roles in Austin. The market is currently driven by a single employer.",
   "volume": {
     "postings_analysed": 20,
     "postings_discovered": 20,
@@ -37,28 +37,44 @@
     "converted_periods": {},
     "note": null
   },
-  "skills": [],
+  "skills": [
+    {
+      "skill": "MCP",
+      "postings": 3,
+      "share": 0.15,
+      "variants": [
+        "MCP"
+      ]
+    }
+  ],
   "insights": [
     {
-      "claim": "There are 20 total postings analysed from 1 distinct employer in the dataset.",
+      "claim": "There are 20 postings analysed in total from 1 distinct employer.",
       "evidence_count": 20,
       "basis": "volume.postings_analysed",
       "confidence": "High",
       "confidence_reason": "20 of 20 postings support it (100% of the pool)"
     },
     {
-      "claim": "Only 2 postings were posted in the last 30 days, with 0 posted in the last 7 days.",
+      "claim": "Only 2 postings were published in the last 30 days.",
       "evidence_count": 2,
       "basis": "volume.posted_last_30_days",
       "confidence": "Low",
       "confidence_reason": "only 2 of 20 postings support it, directional only"
+    },
+    {
+      "claim": "The skill MCP appears in 3 postings.",
+      "evidence_count": 3,
+      "basis": "skills.MCP.postings",
+      "confidence": "Low",
+      "confidence_reason": "only 3 of 20 postings support it, directional only"
     }
   ],
   "recommendations": {
-    "title": "Software Engineer",
+    "title": "Software Engineer, backend",
     "salary_band": "too few disclosed salaries to publish a band",
     "skills": [
-      "Communication"
+      "MCP"
     ]
   },
   "hiring_outlook": "Hard to fill",
@@ -79,22 +95,22 @@
       "retriever": "bm25",
       "corpus_chunks": 121,
       "passages": 6,
-      "top_score": 1.8667,
-      "query": "Engineer Austin requirements experience salary"
+      "top_score": 4.9086,
+      "query": "Engineer Austin MCP requirements experience salary"
     },
     "plan": {
       "title_variants": [
         "Backend Software Engineer",
-        "Back End Developer",
-        "Software Engineer, Backend",
-        "Backend Engineer",
-        "Java Backend Engineer"
+        "Back End Engineer",
+        "Software Engineer",
+        "Backend Developer",
+        "Java Developer"
       ],
       "location": "Austin, TX",
       "country_code": "us",
       "date_range_days": 30,
       "target_postings": 20,
-      "rationale": "Targeting standard backend engineering titles in Austin to capture the local software market over the past month."
+      "rationale": "Austin is a major tech hub with active backend hiring, so standard variants and a 30-day window will yield a representative sample."
     },
     "plan_edited_by_user": false,
     "postings_discovered": 20,
@@ -103,7 +119,6 @@
     "provider": "fixture",
     "assumptions": [],
     "warnings": [
-      "dropped insight with no evidence: Compensation data is not disclosed, with 0 out of 20 postings showing ",
       "salary band withheld: fewer disclosed salaries than the publish floor"
     ]
   }

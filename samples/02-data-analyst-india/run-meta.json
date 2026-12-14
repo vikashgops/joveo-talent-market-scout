@@ -4,11 +4,11 @@
   "llm_model": "gemini-3.5-flash-lite",
   "jobs_provider": "fixture",
   "batch_size": 20,
-  "wall_seconds": 9.5,
-  "llm_calls": 9,
-  "tokens_in": 9446,
-  "tokens_out": 2773,
-  "tokens_total": 12219,
-  "postings_analysed": 34,
-  "generated_at": "2026-12-14T11:46:50Z"
+  "wall_seconds": 34.0,
+  "llm_calls": 7,
+  "tokens_in": 6398,
+  "tokens_out": 1837,
+  "tokens_total": 8235,
+  "postings_analysed": 20,
+  "generated_at": "2026-12-14T12:25:37Z"
 }

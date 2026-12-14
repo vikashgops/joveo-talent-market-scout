@@ -126,11 +126,33 @@ def confidence_for(evidence_count: int, pool: int) -> tuple[str, str]:
     return "Low", f"only {evidence_count} of {pool} postings support it, directional only"
 
 
+def money_text(value: float | int | None, currency: str | None = None) -> str:
+    """A pay figure a person can read: Indian grouping for INR, grouped otherwise.
+
+    1750000 is a number; "INR 17,50,000" is a salary. The brief's prose and its tables
+    both go through here so the two can never disagree about how pay is written.
+    """
+    if value is None:
+        return "not published"
+    amount = int(round(float(value)))
+    code = (currency or "").strip()
+    if code.upper() == "INR":
+        text = f"{amount:,}"                       # western grouping first
+        head, _, tail = text.rpartition(",")       # then regroup the head Indian-style
+        if len(head.replace(",", "")) > 3:
+            digits = head.replace(",", "")
+            head = f"{digits[:-2]},{digits[-2:]}"
+        return f"INR {head},{tail}" if tail else f"INR {head}"
+    return f"{code} {amount:,}".strip()
+
+
 def salary_band_text(stats: dict) -> str:
     if not stats.get("median") or stats["postings_disclosed"] < MIN_POSTINGS_FOR_BAND:
         return "too few disclosed salaries to publish a band"
-    return (f"{stats['currency']} {stats['p25']:,} to {stats['p75']:,} "
-            f"(median {stats['median']:,}; n={stats['postings_disclosed']})")
+    return (f"{money_text(stats['p25'], stats['currency'])} to "
+            f"{money_text(stats['p75'], stats['currency'])} "
+            f"(median {money_text(stats['median'], stats['currency'])}; "
+            f"n={stats['postings_disclosed']})")
 
 
 def outlook_rule(volume: dict, comp: dict, skills: list[dict]) -> tuple[str, str]:
