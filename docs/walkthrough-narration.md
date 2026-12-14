@@ -24,6 +24,7 @@ back to look, how many postings to aim for. I can edit any of it.
 I approve, and it fetches, removes duplicates, reads every posting in batches, and writes the brief.
 
 **0:37 - the numbers**
+This is the same brief, opened from the recorded runs so the numbers stay put while I read them.
 Every number here is computed in Python, not written by the model. Fifteen postings analysed, fifteen
 distinct employers, sixty-seven per cent of them disclose pay.
 
