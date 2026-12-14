@@ -87,6 +87,15 @@ What changed, in order of how much it moved:
 
 A run now makes four model calls instead of eight, and about 6,100 tokens instead of 9,000.
 
+## A note on the regenerated samples
+
+The three samples in `samples/` were regenerated on 14 December at 17:54 IST with the money formatter
+in place. The provider was throttling during that window (the same key returned 429 for a burst of
+runs a minute earlier), and the recorded wall times are 16.6 s, 34.0 s and 19.3 s. Those numbers are
+the provider's latency on a throttled free tier, not the pipeline's: the same flow measured 6.1 s to
+8.4 s on the deployment twenty minutes earlier, and `run-meta.json` records what each run actually
+took. The tokens and model-call counts in the samples are unaffected.
+
 ## Where the time goes
 
 Per-call latency from the structured log (`llm.structured` lines carry `latency_ms`, `tokens_in`
