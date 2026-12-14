@@ -28,7 +28,7 @@ LLM_PROVIDERS = ("google", "stub")
 JOBS_PROVIDERS = ("auto", "adzuna", "remotive", "fixture")
 LOG_FORMATS = ("json", "text")
 STORES = ("memory", "sqlite")
-RETRIEVERS = ("bm25", "embeddings")
+RETRIEVERS = ("bm25", "embeddings", "pgvector")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 
 
@@ -150,6 +150,8 @@ class Settings:
     retriever: str = "bm25"               # "bm25" (keyless) | "embeddings" (needs a key)
     retrieval_top_k: int = 6
     retrieval_chunk_chars: int = 900
+    pgvector_dsn: str | None = None       # needed only by RETRIEVER=pgvector
+    embeddings_model: str = "text-embedding-004"
 
     # Persistence
     run_store: str = "memory"             # "memory" | "sqlite"
@@ -189,6 +191,8 @@ class Settings:
             retriever=_env_choice("RETRIEVER", "bm25", RETRIEVERS),
             retrieval_top_k=_env_int("RETRIEVAL_TOP_K", 6, minimum=1, maximum=20),
             retrieval_chunk_chars=_env_int("RETRIEVAL_CHUNK_CHARS", 900, minimum=200, maximum=4000),
+            pgvector_dsn=_env("PGVECTOR_DSN"),
+            embeddings_model=_env("EMBEDDINGS_MODEL") or "text-embedding-004",
             run_store=_env_choice("RUN_STORE", "memory", STORES),
             run_store_path=_env("RUN_STORE_PATH") or "runs.db",
             checkpoint_backend=_env_choice("CHECKPOINT_BACKEND", "memory", STORES),

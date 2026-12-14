@@ -186,7 +186,7 @@ class EmbeddingRetriever:
         raise RetrievalUnavailable("the embeddings retriever is not configured")
 
 
-RETRIEVERS = {"bm25": BM25Retriever, "embeddings": EmbeddingRetriever}
+RETRIEVERS = {"bm25": BM25Retriever, "embeddings": EmbeddingRetriever, "pgvector": None}
 
 
 def get_retriever(name: str = "bm25", settings: Any = None) -> Retriever:
@@ -195,6 +195,16 @@ def get_retriever(name: str = "bm25", settings: Any = None) -> Retriever:
     except KeyError:
         raise RetrievalUnavailable(
             f"unknown retriever {name!r}; choose one of {', '.join(sorted(RETRIEVERS))}") from None
+    if name == "pgvector":
+        # Prepared, not live: needs PGVECTOR_DSN and an embeddings key.
+        from .retrieval_pg import PgVectorRetriever, connect_from_dsn
+
+        dsn = getattr(settings, "pgvector_dsn", None)
+        if not dsn:
+            raise RetrievalUnavailable(
+                "RETRIEVER=pgvector needs PGVECTOR_DSN (a Postgres or Neon connection string) "
+                "and an embeddings key; set RETRIEVER=bm25 to run without either")
+        return PgVectorRetriever(connect=connect_from_dsn(dsn), embedder=None)
     if name == "embeddings":
         return factory(settings)
     return factory()

@@ -79,6 +79,16 @@ def test_an_unknown_retriever_names_the_choices():
     assert "bm25" in str(excinfo.value)
 
 
+def test_pgvector_without_a_dsn_says_what_it_needs():
+    from app.config import Settings
+
+    settings = Settings.load()
+    object.__setattr__(settings, "pgvector_dsn", None)
+    with pytest.raises(RetrievalUnavailable) as excinfo:
+        get_retriever("pgvector", settings)
+    assert "PGVECTOR_DSN" in str(excinfo.value)
+
+
 def test_retrieve_for_brief_returns_passages_and_a_summary():
     passages, summary = retrieve_for_brief(POSTINGS, "SQL dashboards", k=2)
     assert passages and passages[0].posting_id == "p1"

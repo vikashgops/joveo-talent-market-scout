@@ -91,8 +91,10 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
   escalates to `LLM_MODEL` only when the cheap answer fails validation; each call logs the
   model that paid, the escalation count and the per-model split, so the cost delta is a
   number rather than a claim.
-- **Retrieval is pluggable.** `RETRIEVER=bm25` (the default, no key) or `embeddings`
-  (needs a key, same interface). `RETRIEVAL_TOP_K` and `RETRIEVAL_CHUNK_CHARS` bound it.
+- **Retrieval is pluggable.** `RETRIEVER=bm25` (the default, no key), `embeddings` (needs a
+  key), or `pgvector` (needs a Postgres DSN and a key). `app/retrieval_pg.py` holds the
+  pgvector schema and SQL; it is unit-tested against a stub connection and has not been run
+  against a live database. `RETRIEVAL_TOP_K` and `RETRIEVAL_CHUNK_CHARS` bound the retrieval.
 - **The browser flows are checked, not assumed.** `scripts/ui_smoke.py` starts its own
   headless Chrome, clicks through both pauses and both run shapes at 390px and 1280px,
   and fails on a missing state, a horizontal scroll or any console error. It is how
