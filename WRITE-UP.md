@@ -57,7 +57,7 @@ What it still gets wrong: skill extraction from Adzuna snippets is weaker than f
 descriptions; the confidence thresholds are a judgement call; and the recorded US postings carry no
 pay and few recognisable skills, so that sample brief is sparse by design.
 
-## What I would build next
+## What's next
 
 1. **A Postgres checkpointer in the deployment.** SQLite is proven (`CHECKPOINT_BACKEND=sqlite`); the
    multi-instance case needs Postgres, and that is the honest weak point of the live URL.
