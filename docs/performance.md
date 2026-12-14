@@ -32,6 +32,34 @@ was $0.
 The variance between the two Bengaluru rows (8.4 s and 11.0 s, 8 calls and 7) is the live model
 choosing a different number of title variants, not a code change.
 
+## The same run after the caching and timeout pass, measured on the deployment
+
+Three runs back to back against https://joveo-talent-scout-lovat.vercel.app on 14 December, with the
+live model and the recorded postings, timed from the browser's side of the API:
+
+| Run | Time to the approval pause | Approve to brief | Total | What came back |
+| --- | --- | --- | --- | --- |
+| Data Analyst, Bengaluru (cold) | 6.9 s | 8.3 s | 15.1 s | 20 postings analysed, live model |
+| Data Analyst, Chennai (cold) | 3.1 s | 10.8 s | 13.9 s | 20 postings analysed, live model |
+| Data Analyst, Bengaluru (repeat, 17 s later) | 2.3 s | 0.2 s | 2.5 s | the same brief, marked as cached |
+
+Two honest readings of that table:
+
+- The cache is the change that actually shows: a repeat of the same role and location returns the
+  finished brief in 0.2 s instead of 8-11 s, because the plan and the brief are kept for ten minutes.
+  The page says when a brief came from cache.
+- Cutting the default target from 60 postings to 15, and fetching job-board titles in parallel, did
+  **not** move the cold number: before this pass the same flow measured 13.8 s and 11.9 s on the
+  same deployment, and the spread between runs is larger than the change. The timings say why: the
+  wall time is model latency in three calls (intake, plan, brief), not the number of postings. A cold
+  run would only get faster by merging intake and planning into one call or by asking for a shorter
+  brief, and neither is done. The parallel fetch matters for a live Adzuna key, where each title is
+  an HTTP round trip; on the recorded dataset there is no network to save.
+
+A single model call now times out at 20 s with one retry instead of 60 s with two, so the worst case
+for one call is under a minute instead of three. If a run stops reporting progress, the page says so
+and offers a restart instead of spinning.
+
 ## Where the time goes
 
 Per-call latency from the structured log (`llm.structured` lines carry `latency_ms`, `tokens_in`
