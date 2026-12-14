@@ -227,7 +227,10 @@ def run(width, height, label):
           bool(p.js("!document.getElementById('mode-card').classList.contains('hidden')")) and
           ("no-key demo" in mode_text or "recorded postings" in mode_text or "Everything live" in mode_text),
           mode_text[:80])
-    check(f"{label} home: samples listed", (p.js("document.querySelectorAll('#samples .sample').length") or 0) >= 2)
+    # The samples arrive from /api/samples, so wait for them rather than racing the fetch:
+    # this check failed on the live URL only because a wider viewport loaded slower.
+    check(f"{label} home: samples listed",
+          p.wait("document.querySelectorAll('#samples .sample').length >= 2", 20))
     check(f"{label} home: no horizontal overflow", overflow(p) <= 0, overflow(p))
     p.shot("home")
 
