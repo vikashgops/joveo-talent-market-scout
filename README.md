@@ -83,6 +83,10 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
   stage, postings, tokens, error) and `CHECKPOINT_BACKEND=sqlite` keeps the graph's
   checkpoints, so a paused run survives a restart on a disk that persists. Both default to
   memory. `/api/runs` lists what the deployment has handled.
+- **Cost routing is one switch.** `COST_ROUTING=true` tries `LLM_CHEAP_MODEL` first and
+  escalates to `LLM_MODEL` only when the cheap answer fails validation; each call logs the
+  model that paid, the escalation count and the per-model split, so the cost delta is a
+  number rather than a claim.
 - **Retrieval is pluggable.** `RETRIEVER=bm25` (the default, no key) or `embeddings`
   (needs a key, same interface). `RETRIEVAL_TOP_K` and `RETRIEVAL_CHUNK_CHARS` bound it.
 - **The browser flows are checked, not assumed.** `scripts/ui_smoke.py` starts its own

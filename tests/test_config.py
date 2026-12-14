@@ -94,6 +94,15 @@ def test_an_unknown_log_level_is_rejected(monkeypatch):
     assert "LOG_LEVEL" in str(excinfo.value)
 
 
+def test_cost_routing_is_off_by_default_and_reported(monkeypatch):
+    _clean(monkeypatch)
+    assert Settings.load().cost_routing is False
+    _clean(monkeypatch, COST_ROUTING="true", LLM_CHEAP_MODEL="gemini-3.5-flash-lite")
+    described = Settings.load().describe()
+    assert described["cost_routing"] is True
+    assert described["llm_cheap_model"] == "gemini-3.5-flash-lite"
+
+
 def test_a_key_switches_the_model_on(monkeypatch):
     _clean(monkeypatch, LLM_PROVIDER="google", GOOGLE_API_KEY="test-key")
     settings = Settings.load()

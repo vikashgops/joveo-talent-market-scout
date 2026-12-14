@@ -46,6 +46,42 @@ def _usage_from(message: Any) -> dict[str, int]:
     }
 
 
+class ModelRouter:
+    """Cheap model first; escalate only when the cheap answer does not validate.
+
+    The economics: a lite model handles most extraction calls, and the expensive
+    model is paid for only on the calls that actually fail. The router records the
+    escalation count and the per-model call split, so the cost delta is a number in
+    the log rather than a claim in a document.
+
+    ``call(model, schema, system, user)`` is injected, which is what makes this
+    testable without a key.
+    """
+
+    def __init__(self, call, cheap: str, strong: str) -> None:
+        self._call = call
+        self.cheap = cheap
+        self.strong = strong
+        self.escalations = 0
+        self.calls_by_model: dict[str, int] = {cheap: 0, strong: 0}
+
+    def run(self, *, schema, system: str, user: str):
+        if self.cheap == self.strong:
+            self.calls_by_model[self.strong] = self.calls_by_model.get(self.strong, 0) + 1
+            return self._call(self.strong, schema, system, user), self.strong, False
+        self.calls_by_model[self.cheap] = self.calls_by_model.get(self.cheap, 0) + 1
+        try:
+            return self._call(self.cheap, schema, system, user), self.cheap, False
+        except Exception:  # noqa: BLE001 - the escalation path is the point
+            self.escalations += 1
+            self.calls_by_model[self.strong] = self.calls_by_model.get(self.strong, 0) + 1
+            return self._call(self.strong, schema, system, user), self.strong, True
+
+    def summary(self) -> dict[str, Any]:
+        return {"cheap_model": self.cheap, "strong_model": self.strong,
+                "escalations": self.escalations, "calls_by_model": dict(self.calls_by_model)}
+
+
 class GoogleLLM:
     """Gemini through langchain-google-genai, with one repair attempt."""
 
@@ -60,6 +96,9 @@ class GoogleLLM:
         #: Loud-failure bookkeeping: a live provider that errors must not look healthy.
         self.failures = 0
         self.last_error: str | None = None
+        self._clients: dict[str, Any] = {settings.llm_model: self.model}
+        self.router = ModelRouter(self._call_model, settings.llm_cheap_model, settings.llm_model) \
+            if settings.cost_routing else None
         self.model = ChatGoogleGenerativeAI(
             model=settings.llm_model,
             google_api_key=settings.google_api_key,
@@ -78,11 +117,46 @@ class GoogleLLM:
         return dict(self.usage)
 
     def health(self) -> dict[str, Any]:
-        return {"failures": self.failures, "last_error": self.last_error, "usage": self.usage_summary()}
+        report: dict[str, Any] = {"failures": self.failures, "last_error": self.last_error,
+                                  "usage": self.usage_summary()}
+        if self.router is not None:
+            report["cost_routing"] = self.router.summary()
+        return report
+
+    def _client(self, model: str):
+        """One ChatGoogleGenerativeAI per model name, built on first use."""
+        if model not in self._clients:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+
+            self._clients[model] = ChatGoogleGenerativeAI(
+                model=model, google_api_key=self.settings.google_api_key,
+                temperature=self.settings.llm_temperature,
+                timeout=self.settings.llm_timeout, max_retries=self.settings.llm_max_retries)
+        return self._clients[model]
+
+    def _call_model(self, model: str, schema, system: str, user: str):
+        """One structured call on one model, with a single repair attempt."""
+        from langchain_core.messages import HumanMessage, SystemMessage
+
+        runnable = self._client(model).with_structured_output(schema, include_raw=True)
+        result = runnable.invoke([SystemMessage(content=system), HumanMessage(content=user)])
+        parsed, failure = self._parsed(result, schema)
+        if parsed is not None:
+            return parsed
+        repair = (f"{user}\n\nYour previous answer failed validation with: {failure}.\n"
+                  "Return a valid object matching the schema. No prose, no markdown fences.")
+        result = runnable.invoke([SystemMessage(content=system), HumanMessage(content=repair)])
+        parsed, failure = self._parsed(result, schema)
+        if parsed is not None:
+            return parsed
+        raise LLMError(f"{type(failure).__name__}: {failure}")
 
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
                    context: dict[str, Any] | None = None) -> BaseModel:
+        if self.router is not None:
+            return self._structured_routed(system=system, user=user, schema=schema)
+
         from langchain_core.messages import HumanMessage, SystemMessage
 
         runnable = self.model.with_structured_output(schema, include_raw=True)
@@ -125,6 +199,27 @@ class GoogleLLM:
                 self.last_error = f"{schema.__name__}: {type(second_error).__name__}: {str(second_error)[:200]}"
                 self._log_tokens(extra, before)
                 raise LLMError(f"{type(second_error).__name__}: {second_error}") from second_error
+
+    def _structured_routed(self, *, system: str, user: str, schema: type[BaseModel]) -> BaseModel:
+        """Cost routing: cheap first, escalate on failure, and record which model paid."""
+        before = dict(self.usage)
+        with timed(self.log, "llm.structured", model=self.router.cheap,
+                   node=schema.__name__) as extra:
+            try:
+                parsed, model_used, escalated = self.router.run(schema=schema, system=system, user=user)
+            except Exception as exc:  # both models failed
+                extra["outcome"] = "error"
+                extra["reason"] = type(exc).__name__
+                self.failures += 1
+                self.last_error = f"{schema.__name__}: {type(exc).__name__}: {str(exc)[:200]}"
+                self._log_tokens(extra, before)
+                raise LLMError(f"{type(exc).__name__}: {exc}") from exc
+            extra["model"] = model_used
+            if escalated:
+                extra["outcome"] = "escalated"
+                extra["reason"] = "cheap model failed validation, retried on the strong model"
+            self._log_tokens(extra, before)
+            return parsed
 
     def _log_tokens(self, extra: dict[str, Any], before: dict[str, int]) -> None:
         """Put this call's token counts on the log line, not just the run total."""

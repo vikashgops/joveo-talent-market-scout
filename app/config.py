@@ -113,6 +113,8 @@ class Settings:
     llm_timeout: float = 60.0             # seconds per request, before the node falls back
     llm_max_retries: int = 2              # transport-level retries inside the client
     llm_stub_reason: str | None = None    # set when a key was expected but missing
+    cost_routing: bool = False            # cheap model first, escalate on a validation failure
+    llm_cheap_model: str = "gemini-3.5-flash-lite"
 
     # Jobs data
     adzuna_app_id: str | None = None
@@ -164,6 +166,8 @@ class Settings:
             llm_temperature=_env_float("LLM_TEMPERATURE", 0.2, minimum=0.0, maximum=2.0),
             llm_timeout=_env_float("LLM_TIMEOUT", 60.0, minimum=5.0, maximum=600.0),
             llm_max_retries=_env_int("LLM_MAX_RETRIES", 2, minimum=0, maximum=10),
+            cost_routing=_env_bool("COST_ROUTING", False),
+            llm_cheap_model=_env("LLM_CHEAP_MODEL") or "gemini-3.5-flash-lite",
             adzuna_app_id=_env("ADZUNA_APP_ID"),
             adzuna_app_key=_env("ADZUNA_APP_KEY"),
             jobs_provider=_env_choice("JOBS_PROVIDER", "auto", JOBS_PROVIDERS),
@@ -229,6 +233,8 @@ class Settings:
             "llm_provider": self.llm_provider,
             "llm_model": self.llm_model,
             "llm_stub_reason": self.llm_stub_reason,
+            "cost_routing": self.cost_routing,
+            "llm_cheap_model": self.llm_cheap_model if self.cost_routing else None,
             "google_api_key_set": bool(self.google_api_key),
             "jobs_provider": self.jobs_provider,
             "adzuna_keys_set": self.adzuna_configured,
