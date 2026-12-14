@@ -59,9 +59,8 @@ START
                         ▼
                   merge_analysis   (deterministic statistics)
                         ▼
-                    retrieve       (BM25 top-k over the postings, scored)
-                        ▼
-                    write_brief    (model prose over stats + passages + validator)
+                    write_brief    (BM25 top-k passages, then model prose over
+                                    stats + passages, then the validator)
                         ▼
                        END
 ```
