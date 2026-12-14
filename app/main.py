@@ -262,9 +262,11 @@ async def resume_run(run_id: str, body: ResumeRequest, request: Request) -> JSON
                   detail=f"source={hit.source_run_id} age_s={round(hit.age_seconds, 1)}")
         return JSONResponse(_snapshot(run_id))
     RUNS.setdefault(run_id, {})["busy"] = True
-    task = asyncio.create_task(_drive(run_id, Command(resume=body.payload)))
-    TASKS.add(task)
-    task.add_done_callback(TASKS.discard)
+    # The rest of the run happens inside this request. On a serverless host a task
+    # left running after the response is frozen between polls, which was costing
+    # several seconds of wall time that no model call accounted for; finishing here
+    # means the answer arrives when the work does.
+    await _drive(run_id, Command(resume=body.payload))
     return JSONResponse(_snapshot(run_id))
 
 
