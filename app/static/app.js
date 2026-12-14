@@ -95,9 +95,20 @@ function showError(message) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function runLost() {
+  stopClock();
+  $("progress-card").classList.remove("hidden");
+  $("status-line").innerHTML = `<span class="error">This run stopped reporting progress.</span>`;
+  $("progress-note").innerHTML = "The demo host can move a run onto a fresh instance, which loses the run it was holding. Nothing is lost on your side: start again, and a repeat of the same search is answered from cache in about a second. <button class=\"primary\" type=\"button\" id=\"retry\">Start again</button>";
+  const retry = $("retry");
+  if (retry) retry.addEventListener("click", () => { $("progress-card").classList.add("hidden"); startRun(); });
+}
+
 async function follow(id, first) {
   let snap = first;
   const started = Date.now();
+  let lastStage = snap.stage;
+  let lastChange = Date.now();
   while (Date.now() - started < 240000) {
     if (snap.error) { showError(snap.error); return; }
     // A snapshot taken while the graph is mid-flight can still carry the pause
@@ -105,9 +116,16 @@ async function follow(id, first) {
     if (!snap.busy && ((snap.pending || []).length || snap.brief)) break;
     $("status-line").textContent = STAGE_COPY[snap.stage] || "Working";
     await sleep(1200);
-    const next = await fetch(`/api/runs/${id}`).then((r) => r.json()).catch(() => null);
+    const response = await fetch(`/api/runs/${id}`).catch(() => null);
+    if (!response) break;
+    // 404 means this instance has never heard of the run: its state went with
+    // another instance, and polling forever would just look like a slow run.
+    if (response.status === 404) { runLost(); return; }
+    const next = await response.json().catch(() => null);
     if (!next) break;
     snap = next;
+    if (snap.stage !== lastStage) { lastStage = snap.stage; lastChange = Date.now(); }
+    if (Date.now() - lastChange > 30000) { runLost(); return; }
     renderStrip(stageFromSnapshot(snap));
   }
   stopClock();
@@ -306,7 +324,7 @@ function renderPlan(snap, payload) {
         </div>
         <div>
           <label>Target postings</label>
-          <input type="text" name="target" value="${esc(plan.target_postings || 30)}">
+          <input type="text" name="target" value="${esc(plan.target_postings || 15)}">
         </div>
         <div>
           <label>Country</label>
@@ -326,7 +344,7 @@ function renderPlan(snap, payload) {
       location: String(data.get("location") || "").trim(),
       country_code: String(data.get("country") || "in").trim().toLowerCase(),
       date_range_days: parseInt(data.get("days"), 10) || 30,
-      target_postings: parseInt(data.get("target"), 10) || 60,
+      target_postings: parseInt(data.get("target"), 10) || 15,
       rationale: plan.rationale || "approved by the user",
     };
     resume({ approved: true, plan: edited });
