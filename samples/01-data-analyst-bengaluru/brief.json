@@ -7,8 +7,8 @@
     "currency": null,
     "extra_details": null
   },
-  "generated_at": "2026-12-14T11:30:26+00:00",
-  "summary": "We analyzed 21 postings discovered for Data Analyst roles in Bengaluru, with 12 posted in the last 7 days and 21 in the last 30 days. Compensation data is available for 16 of the postings, showing a median salary of 1750000 INR per year.",
+  "generated_at": "2026-12-14T11:47:02+00:00",
+  "summary": "We analyzed 21 postings across 21 distinct employers in the market for Data Analyst. Compensation is disclosed in 16 of the postings, showing a median salary of 1750000 INR per year. SQL appears in all 21 postings.",
   "volume": {
     "postings_analysed": 21,
     "postings_discovered": 21,
@@ -185,37 +185,23 @@
   ],
   "insights": [
     {
-      "claim": "SQL appears in all 21 analyzed postings.",
+      "claim": "SQL is required in all 21 postings.",
       "evidence_count": 21,
-      "basis": "skills.SQL.share",
+      "basis": "skills.SQL",
       "confidence": "High",
       "confidence_reason": "21 of 21 postings support it (100% of the pool)"
     },
     {
-      "claim": "Python is required in 10 out of 21 postings.",
+      "claim": "Python appears in 10 out of the 21 postings.",
       "evidence_count": 10,
-      "basis": "skills.Python.share",
+      "basis": "skills.Python",
       "confidence": "Medium",
       "confidence_reason": "10 of 21 postings support it (48% of the pool)"
     },
     {
-      "claim": "Excel is requested in 7 out of 21 postings.",
-      "evidence_count": 7,
-      "basis": "skills.Excel.share",
-      "confidence": "Medium",
-      "confidence_reason": "7 of 21 postings support it (33% of the pool)"
-    },
-    {
-      "claim": "Power BI is found in 6 out of 21 postings.",
-      "evidence_count": 6,
-      "basis": "skills.Power BI.share",
-      "confidence": "Medium",
-      "confidence_reason": "6 of 21 postings support it (29% of the pool)"
-    },
-    {
-      "claim": "Compensation is disclosed for 16 out of 21 total postings.",
+      "claim": "Compensation is disclosed in 16 out of 21 postings.",
       "evidence_count": 16,
-      "basis": "compensation.share_disclosed",
+      "basis": "compensation.postings_disclosed",
       "confidence": "High",
       "confidence_reason": "16 of 21 postings support it (76% of the pool)"
     }
@@ -247,14 +233,14 @@
       "title_variants": [
         "Data Analyst",
         "Business Analyst",
-        "Data Analytics Engineer",
+        "Data Analytics Specialist",
         "MIS Analyst"
       ],
       "location": "Bengaluru",
       "country_code": "in",
       "date_range_days": 30,
       "target_postings": 50,
-      "rationale": "Bengaluru has a high volume of data roles, so a 30-day window and 50 target postings will provide a reliable market sample using standard industry job titles."
+      "rationale": "Bengaluru is a major tech hub with a high volume of data analyst openings, making a 30-day window sufficient for a representative sample."
     },
     "plan_edited_by_user": false,
     "postings_discovered": 21,

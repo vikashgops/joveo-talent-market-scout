@@ -1,13 +1,14 @@
 # Talent Market Scout Agent
 
-**Live: https://joveo-talent-scout-lovat.vercel.app** (no keys configured, so it runs on the
-deterministic stub and the recorded fixture dataset, and says so on screen)
+**Live: https://joveo-talent-scout-lovat.vercel.app** (a model key is configured, a jobs key is not:
+the prose comes from `gemini-3.5-flash-lite` and the postings are the recorded dataset, and the page
+says exactly that)
 
 Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with two human-in-the-loop pauses, a jobs API behind a LangChain tool, BM25 retrieval over the postings, and numbers that are computed rather than generated.
 
 ## In two minutes
 
-**What it is.** A LangGraph agent with a human-in-the-loop pause before it fetches anything, a real tool call for postings, retrieval over what it fetched, and a brief whose every number is computed in Python and checked by a validator before the model's prose reaches the page. It runs with no keys at all: a deterministic stub model and a recorded fixture dataset, both labelled on screen and in the brief.
+**What it is.** A LangGraph agent with a human-in-the-loop pause before it fetches anything, a real tool call for postings, retrieval over what it fetched, and a brief whose every number is computed in Python and checked by a validator before the model's prose reaches the page. With a model key the prose comes from `gemini-3.5-flash-lite`; with no keys at all it runs on a deterministic stub over a recorded dataset. Either way the page and the brief say which one you are looking at, because a demo that quietly fakes a live model is worse than no demo.
 
 **Where the numbers come from.** Each row is produced by the command beside it, on this machine, today.
 
@@ -17,7 +18,7 @@ Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed marke
 | Behavioural evals (7 scenarios) | **7/7 cases, 26 assertions** | `python evals/run_evals.py` |
 | Browser click-through, 390px and 1280px | **42 checks, 0 failures** | `python scripts/ui_smoke.py` |
 | Retrieval quality | **4/4 assertions** (a term in one posting finds it) | part of the evals run |
-| Live model latency | **not measured** - needs a model key, which I did not have | `docs/performance.md` says so in the row |
+| Live model run | **8.4 s, 8 calls, 9,093 tokens, 21 postings** on `gemini-3.5-flash-lite`, $0 on the free tier | `python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/01-data-analyst-bengaluru` |
 
 **The documents.** `WRITE-UP.md` is the short technical write-up (decisions, tradeoffs, what I would change). `HANDOFF.md` is the state of every piece and what it still needs. `DEPLOY.md` is how the live URL is deployed and what its env vars are. `docs/performance.md` is the measurement table, with unrun rows marked.
 

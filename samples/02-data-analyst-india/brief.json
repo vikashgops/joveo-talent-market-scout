@@ -1,0 +1,302 @@
+{
+  "request": {
+    "role": "Data Analyst",
+    "location": "India",
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "extra_details": null
+  },
+  "generated_at": "2026-12-14T11:46:50+00:00",
+  "summary": "This talent market brief analyses 34 postings for data analyst roles. Based on the data, compensation has a median of 2000000 INR per year, and SQL is the most requested skill, appearing in all analysed postings.",
+  "volume": {
+    "postings_analysed": 34,
+    "postings_discovered": 34,
+    "posted_last_7_days": 19,
+    "posted_last_30_days": 34,
+    "median_age_days": 6.1,
+    "top_employers": [
+      {
+        "company": "Acko",
+        "postings": 1
+      },
+      {
+        "company": "BigBasket",
+        "postings": 1
+      },
+      {
+        "company": "Boat",
+        "postings": 1
+      },
+      {
+        "company": "Cars24",
+        "postings": 1
+      },
+      {
+        "company": "Chargebee",
+        "postings": 1
+      },
+      {
+        "company": "Digit",
+        "postings": 1
+      },
+      {
+        "company": "Dream11",
+        "postings": 1
+      },
+      {
+        "company": "Flipkart",
+        "postings": 1
+      }
+    ],
+    "distinct_employers": 34
+  },
+  "compensation": {
+    "currency": "INR",
+    "period": "year",
+    "postings_disclosed": 25,
+    "postings_total": 34,
+    "share_disclosed": 0.735,
+    "median": 2000000.0,
+    "p25": 1600000.0,
+    "p75": 2200000.0,
+    "minimum": 1100000.0,
+    "maximum": 2800000.0,
+    "converted_periods": {
+      "year": 25
+    },
+    "note": null
+  },
+  "skills": [
+    {
+      "skill": "SQL",
+      "postings": 34,
+      "share": 1.0,
+      "variants": [
+        "SQL"
+      ]
+    },
+    {
+      "skill": "Python",
+      "postings": 17,
+      "share": 0.5,
+      "variants": [
+        "Python"
+      ]
+    },
+    {
+      "skill": "Excel",
+      "postings": 13,
+      "share": 0.382,
+      "variants": [
+        "Excel",
+        "Google Sheets"
+      ]
+    },
+    {
+      "skill": "Power BI",
+      "postings": 11,
+      "share": 0.324,
+      "variants": [
+        "Power BI"
+      ]
+    },
+    {
+      "skill": "Tableau",
+      "postings": 10,
+      "share": 0.294,
+      "variants": [
+        "Tableau"
+      ]
+    },
+    {
+      "skill": "Data Modelling",
+      "postings": 7,
+      "share": 0.206,
+      "variants": [
+        "data modelling"
+      ]
+    },
+    {
+      "skill": "Airflow",
+      "postings": 6,
+      "share": 0.176,
+      "variants": [
+        "Airflow"
+      ]
+    },
+    {
+      "skill": "Statistics",
+      "postings": 5,
+      "share": 0.147,
+      "variants": [
+        "statistics",
+        "A/B testing"
+      ]
+    },
+    {
+      "skill": "dbt",
+      "postings": 5,
+      "share": 0.147,
+      "variants": [
+        "dbt"
+      ]
+    },
+    {
+      "skill": "Product Analytics",
+      "postings": 4,
+      "share": 0.118,
+      "variants": [
+        "Amplitude",
+        "product analytics"
+      ]
+    },
+    {
+      "skill": "Experimentation",
+      "postings": 4,
+      "share": 0.118,
+      "variants": [
+        "experimentation"
+      ]
+    },
+    {
+      "skill": "Data Warehousing",
+      "postings": 4,
+      "share": 0.118,
+      "variants": [
+        "data warehousing"
+      ]
+    },
+    {
+      "skill": "DAX",
+      "postings": 4,
+      "share": 0.118,
+      "variants": [
+        "DAX"
+      ]
+    },
+    {
+      "skill": "Stakeholder Management",
+      "postings": 4,
+      "share": 0.118,
+      "variants": [
+        "stakeholder management"
+      ]
+    },
+    {
+      "skill": "Databricks",
+      "postings": 3,
+      "share": 0.088,
+      "variants": [
+        "Databricks"
+      ]
+    },
+    {
+      "skill": "ETL",
+      "postings": 3,
+      "share": 0.088,
+      "variants": [
+        "data pipelines"
+      ]
+    },
+    {
+      "skill": "Spark",
+      "postings": 3,
+      "share": 0.088,
+      "variants": [
+        "PySpark"
+      ]
+    },
+    {
+      "skill": "BigQuery",
+      "postings": 3,
+      "share": 0.088,
+      "variants": [
+        "BigQuery"
+      ]
+    },
+    {
+      "skill": "Looker",
+      "postings": 3,
+      "share": 0.088,
+      "variants": [
+        "Looker"
+      ]
+    }
+  ],
+  "insights": [
+    {
+      "claim": "SQL appears in every single analysed posting as a core requirement.",
+      "evidence_count": 34,
+      "basis": "skills.SQL.postings",
+      "confidence": "High",
+      "confidence_reason": "34 of 34 postings support it (100% of the pool)"
+    },
+    {
+      "claim": "Python is requested in half of the analysed postings.",
+      "evidence_count": 17,
+      "basis": "skills.Python.postings",
+      "confidence": "High",
+      "confidence_reason": "17 of 34 postings support it (50% of the pool)"
+    },
+    {
+      "claim": "Excel or Google Sheets is required in 13 postings.",
+      "evidence_count": 13,
+      "basis": "skills.Excel.postings",
+      "confidence": "Medium",
+      "confidence_reason": "13 of 34 postings support it (38% of the pool)"
+    },
+    {
+      "claim": "Salary is disclosed in 25 out of the 34 total postings.",
+      "evidence_count": 25,
+      "basis": "compensation.postings_disclosed",
+      "confidence": "High",
+      "confidence_reason": "25 of 34 postings support it (74% of the pool)"
+    }
+  ],
+  "recommendations": {
+    "title": "Data Analyst",
+    "salary_band": "INR 1,600,000 to 2,200,000 (median 2,000,000; n=25)",
+    "skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "Power BI",
+      "Tableau"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "34 postings across 34 employers: enough activity to compete on pay and clarity, not enough to call it easy",
+  "run_notes": {
+    "questions_asked": [],
+    "model_failures": [],
+    "retrieval": {
+      "retriever": "bm25",
+      "corpus_chunks": 34,
+      "passages": 6,
+      "top_score": 3.9855,
+      "query": "Data Analyst India SQL Python Excel Power BI Tableau Data Modelling requirements experience salary"
+    },
+    "plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Business Analyst",
+        "Data Analytics Specialist",
+        "Junior Data Analyst",
+        "MIS Analyst"
+      ],
+      "location": "India",
+      "country_code": "in",
+      "date_range_days": 30,
+      "target_postings": 100,
+      "rationale": "Standard title variants and a 30-day window capture the high-volume data analyst job market in India effectively."
+    },
+    "plan_edited_by_user": false,
+    "postings_discovered": 34,
+    "postings_analysed": 34,
+    "broaden_attempts": 0,
+    "provider": "fixture",
+    "assumptions": [],
+    "warnings": []
+  }
+}

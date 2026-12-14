@@ -1,10 +1,10 @@
 # Talent market brief: Data Analyst in Bengaluru
 
-*Generated 2026-12-14T11:30:26+00:00 · 21 postings analysed · source: fixture*
+*Generated 2026-12-14T11:47:02+00:00 · 21 postings analysed · source: fixture*
 
 ## Summary
 
-We analyzed 21 postings discovered for Data Analyst roles in Bengaluru, with 12 posted in the last 7 days and 21 in the last 30 days. Compensation data is available for 16 of the postings, showing a median salary of 1750000 INR per year.
+We analyzed 21 postings across 21 distinct employers in the market for Data Analyst. Compensation is disclosed in 16 of the postings, showing a median salary of 1750000 INR per year. SQL appears in all 21 postings.
 
 ## Market at a glance
 
@@ -50,15 +50,11 @@ We analyzed 21 postings discovered for Data Analyst roles in Bengaluru, with 12 
 
 ## Insights
 
-- **[High]** SQL appears in all 21 analyzed postings. *(evidence: 21 postings, skills.SQL.share)*
+- **[High]** SQL is required in all 21 postings. *(evidence: 21 postings, skills.SQL)*
   - Why High: 21 of 21 postings support it (100% of the pool)
-- **[Medium]** Python is required in 10 out of 21 postings. *(evidence: 10 postings, skills.Python.share)*
+- **[Medium]** Python appears in 10 out of the 21 postings. *(evidence: 10 postings, skills.Python)*
   - Why Medium: 10 of 21 postings support it (48% of the pool)
-- **[Medium]** Excel is requested in 7 out of 21 postings. *(evidence: 7 postings, skills.Excel.share)*
-  - Why Medium: 7 of 21 postings support it (33% of the pool)
-- **[Medium]** Power BI is found in 6 out of 21 postings. *(evidence: 6 postings, skills.Power BI.share)*
-  - Why Medium: 6 of 21 postings support it (29% of the pool)
-- **[High]** Compensation is disclosed for 16 out of 21 total postings. *(evidence: 16 postings, compensation.share_disclosed)*
+- **[High]** Compensation is disclosed in 16 out of 21 postings. *(evidence: 16 postings, compensation.postings_disclosed)*
   - Why High: 16 of 21 postings support it (76% of the pool)
 
 ## Recommendations
@@ -72,7 +68,7 @@ We analyzed 21 postings discovered for Data Analyst roles in Bengaluru, with 12 
 - Postings discovered: 21, analysed: 21
 - Broaden attempts: 0
 - Source: fixture
-- Search plan: Data Analyst, Business Analyst, Data Analytics Engineer, MIS Analyst in Bengaluru (30 days, country in)
+- Search plan: Data Analyst, Business Analyst, Data Analytics Specialist, MIS Analyst in Bengaluru (30 days, country in)
 - No clarifying questions were needed
 
 *Pay figures are posted pay, not measured wages. Only about 14% of US online postings disclose any pay, and disclosed ranges skew high in low-wage roles and low in high-wage roles, so treat the band as what employers advertise, not what people earn.*

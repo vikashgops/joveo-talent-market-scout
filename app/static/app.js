@@ -377,11 +377,16 @@ function renderBrief(snap) {
 
     <section class="card">
       <h3>Pay</h3>
-      <div class="table-scroll"><table class="pay">
+      ${comp.postings_disclosed
+        ? `<div class="table-scroll"><table class="pay">
         <tr><th>Band (p25 \u2013 p75)</th><td class="num">${band === "not published" ? '<span class="muted-value">not published</span>' : band}</td></tr>
         <tr><th>Median</th><td class="num">${comp.median ? money(comp.median, comp.currency) : '<span class="muted-value">n/a</span>'}</td></tr>
         <tr><th>Disclosed</th><td class="num">${comp.postings_disclosed} of ${comp.postings_total}</td></tr>
-      </table></div>
+      </table></div>`
+        : `<p class="finding">No pay was published in any of the ${comp.postings_total} postings in this search.
+           That is the finding, not a gap in the data: in this market employers are not posting pay, so this
+           brief will not print a band rather than estimate one.</p>
+           <p class="hint">Disclosure share: 0 of ${comp.postings_total} postings.</p>`}
       ${comp.note ? `<p class="hint">${esc(comp.note)}</p>` : ""}
     </section>
 

@@ -199,6 +199,7 @@ button.ghost { background: transparent; }
 .brief-head h2 { font-size: 27px; letter-spacing: -0.6px; margin-bottom: 6px; }
 .brief-head p { margin: 0; color: var(--muted); font-size: 14px; }
 .summary { font-size: 17px; margin: 14px 0 0; color: var(--ink-2); }
+.finding { font-size: 16.5px; margin: 0 0 8px; color: var(--ink); }
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0 0; }
 .kpi {
   background: var(--paper); border: 1px solid var(--line-soft); border-radius: 12px;
