@@ -84,7 +84,7 @@ All in `.env` (see `.env.example`). Nothing in the graph changes between modes.
 | `LLM_TIMEOUT` / `LLM_MAX_RETRIES` | 60 / 2 | Per-request timeout and transport retries before a node falls back |
 | `RETRIEVER` | `bm25` \| `embeddings` | Which retriever feeds the brief. `embeddings` needs a key and is not implemented |
 | `DEMO_ACCESS_TOKEN` | any string | Turns on the access gate for the two endpoints that spend work |
-| `RATE_LIMIT_PER_MINUTE` / `MAX_CONCURRENT_RUNS` | 20 / 3 | Per-IP window and ceiling on runs in flight |
+| `RATE_LIMIT_PER_MINUTE` / `MAX_CONCURRENT_RUNS` | 60 / 3 | Per-IP window and ceiling on runs in flight |
 | `RUN_STORE` / `CHECKPOINT_BACKEND` | `memory` \| `sqlite` | Where the runs table and the checkpoints live |
 | `JOBS_PROVIDER` | `auto` \| `adzuna` \| `remotive` \| `fixture` | `auto` = Adzuna when keys exist, else the fixture dataset |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | from https://developer.adzuna.com/signup | Free, self-serve, instant |
