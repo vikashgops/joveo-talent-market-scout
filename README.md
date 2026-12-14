@@ -4,6 +4,11 @@
 the prose comes from `gemini-3.5-flash-lite` and the postings are the recorded dataset, and the page
 says exactly that)
 
+That build is deployed with the Vercel CLI from a copy of this tree rather than through Vercel's GitHub
+integration, so the Vercel check on a commit here reads "Deployment was blocked". It is about the
+integration, not the code. The `tests and evals` check is the one that runs the tests, and the URL
+above is the deployment of record.
+
 Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with two human-in-the-loop pauses, a jobs API behind a LangChain tool, BM25 retrieval over the postings, and numbers that are computed rather than generated.
 
 ## In two minutes
