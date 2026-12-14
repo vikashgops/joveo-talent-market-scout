@@ -60,6 +60,33 @@ A single model call now times out at 20 s with one retry instead of 60 s with tw
 for one call is under a minute instead of three. If a run stops reporting progress, the page says so
 and offers a restart instead of spinning.
 
+## After the deterministic parse and the synchronous resume, measured on the deployment
+
+Same three runs, same deployment, after the pass that removed the planning model call, capped the
+brief's output, and moved the work inside the resume request:
+
+| Run | Time to the approval pause | Approve to brief | Total |
+| --- | --- | --- | --- |
+| Data Analyst, Bengaluru (cold) | 1.4 s | 7.0 s | 8.4 s |
+| Data Analyst, Chennai (cold) | 1.0 s | 5.1 s | 6.1 s |
+| Data Analyst, Bengaluru (repeat, 7 s later) | 0.5 s | 0.2 s | 0.7 s, cached |
+
+What changed, in order of how much it moved:
+
+1. **Planning stopped calling a model.** A request shaped like a role, a comma and a place is read
+   by rule (`app/analysis/parse.py`) and the plan comes with it: the pause fell from 3-7 s to about
+   one second. A generic role ("Engineer, Bengaluru"), a country with no city ("Data Analyst,
+   India") or a question still goes to the model, which is what the ambiguous-request eval checks.
+2. **The brief was asked for a fixed short shape and caps its own output at 700 tokens.** In the
+   deployment log that call is now 1.4-1.7 s.
+3. **The resume request does the work.** The log said the brief call was 1.4-1.7 s and extraction
+   2-6 s while the browser waited 10-14 s; the rest was the host freezing a background task between
+   polls. With the graph finishing inside the request, the wait is the work. The trade is one HTTP
+   request held for 5-7 s, which is inside the host's limit but is the thing to watch if the model
+   slows down.
+
+A run now makes four model calls instead of eight, and about 6,100 tokens instead of 9,000.
+
 ## Where the time goes
 
 Per-call latency from the structured log (`llm.structured` lines carry `latency_ms`, `tokens_in`

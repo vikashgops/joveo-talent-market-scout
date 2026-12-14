@@ -18,7 +18,7 @@ Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed marke
 | Behavioural evals (7 scenarios) | **7/7 cases, 26 assertions** | `python evals/run_evals.py` |
 | Browser click-through, 390px and 1280px | **42 checks, 0 failures** | `python scripts/ui_smoke.py` |
 | Retrieval quality | **4/4 assertions** (a term in one posting finds it) | part of the evals run |
-| Live model run | **8.4 s, 8 calls, 9,093 tokens, 21 postings** on `gemini-3.5-flash-lite`, $0 on the free tier | `python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/01-data-analyst-bengaluru` |
+| Live model run | **6-8 s cold, 0.7 s for a repeat** on `gemini-3.5-flash-lite`, about 6,100 tokens, $0 on the free tier | `python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/01-data-analyst-bengaluru` |
 
 **The documents.** `WRITE-UP.md` is the short technical write-up (decisions, tradeoffs, what I would change). `HANDOFF.md` is the state of every piece and what it still needs. `DEPLOY.md` is how the live URL is deployed and what its env vars are. `docs/performance.md` is the measurement table, with unrun rows marked.
 
