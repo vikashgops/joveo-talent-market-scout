@@ -14,7 +14,7 @@ from ..models import AnswerRecord, ClarifyingQuestion, ClarifyingQuestions, Scou
 from ..prompts import CLARIFY_SYSTEM
 
 VAGUE_ANSWERS = {"", "idk", "i don't know", "dont know", "not sure", "any", "anything",
-                 "whatever", "na", "n/a", "pata nahi", "kuch bhi", "as you like"}
+                 "whatever", "na", "n/a", "no idea", "doesn't matter", "as you like"}
 
 
 def _fallback_questions(ambiguities: list[str], request: dict[str, Any]) -> list[ClarifyingQuestion]:

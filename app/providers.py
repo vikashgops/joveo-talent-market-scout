@@ -1,8 +1,8 @@
 """Job-board providers.
 
 Both providers implement the same tiny interface so the graph never knows
-which one is behind it. Adzuna is the primary source (the assessment's
-recommendation, and the only one here with salary + location filtering).
+which one is behind it. Adzuna is the primary source (the recommended provider, and the
+only one here with salary + location filtering).
 Remotive is a keyless fallback so the app still runs end to end without an
 Adzuna key; when it is used the brief says so in run notes.
 """

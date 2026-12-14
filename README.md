@@ -20,7 +20,7 @@ Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed marke
 | Retrieval quality | **4/4 assertions** (a term in one posting finds it) | part of the evals run |
 | Live model run | **6-8 s cold, 0.7 s for a repeat** on `gemini-3.5-flash-lite`, about 6,100 tokens, $0 on the free tier | `python scripts/run_cli.py --request "Data Analyst, Bengaluru" --auto-approve-plan --out samples/01-data-analyst-bengaluru` |
 
-**The documents.** `WRITE-UP.md` is the short technical write-up (decisions, tradeoffs, what I would change). `HANDOFF.md` is the state of every piece and what it still needs. `DEPLOY.md` is how the live URL is deployed and what its env vars are. `docs/performance.md` is the measurement table, with unrun rows marked.
+**The documents.** `WRITE-UP.md` is the short technical write-up (decisions, tradeoffs, what I would change). `DEPLOY.md` is how the live URL is deployed and what its env vars are. `docs/performance.md` is the measurement table, with unrun rows marked.
 
 ## What it does
 

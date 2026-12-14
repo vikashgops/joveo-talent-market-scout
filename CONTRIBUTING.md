@@ -19,7 +19,7 @@ LLM_PROVIDER=stub JOBS_PROVIDER=fixture python scripts/check_config.py
 ```
 
 CI runs the same three on every push (`.github/workflows/ci.yml`). If you change
-the live path, also run one live CLI pass as described in `HANDOFF.md`.
+the live path, also run one live CLI pass as described in `DEPLOY.md`.
 
 If you touch the UI or the run endpoints, run the browser smoke test too (it needs a
 Chrome binary and nothing else):
@@ -39,7 +39,7 @@ python scripts/ui_smoke.py --base-url http://127.0.0.1:8000
    appends to `errors`, which surfaces in the brief's run notes and in the UI. A
    silent fallback is a bug, not a nicety.
 3. **Nothing unproven is described as proven.** If a path has not run live, say so
-   in `HANDOFF.md` and in the docs. Do not put a number in a document you have not
+   in the docs and in the README's measurement table. Do not put a number in a document you have not
    measured.
 4. **The model and the jobs API stay behind interfaces.** `app/llm.py` and
    `app/providers.py` are the only places that know about a vendor. Tests inject
@@ -54,8 +54,8 @@ python scripts/ui_smoke.py --base-url http://127.0.0.1:8000
 ## Adding a fixture
 
 Fixtures in `data/fixtures/` are recordings of public job-board responses, with
-the source and the recording date inside the file. Keep the attribution and add
-a note to `HANDOFF.md` when you add a new one.
+the source and the recording date inside the file. Keep the attribution and note
+the source and recording date in the file when you add a new one.
 
 ## Style
 

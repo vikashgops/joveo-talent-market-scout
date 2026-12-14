@@ -196,7 +196,7 @@ def main() -> int:
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--token", default="")
     parser.add_argument("--out", default="/downloads/walkthrough.mp4")
-    parser.add_argument("--repo", default="/home/sandbox/work/joveo")
+    parser.add_argument("--repo", default=".")
     parser.add_argument("--frames", default="/tmp/walkframes")
     parser.add_argument("--keep-frames", action="store_true")
     parser.add_argument("--frame-seconds", type=float, default=FRAME_SECONDS)

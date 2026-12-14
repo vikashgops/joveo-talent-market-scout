@@ -21,7 +21,7 @@ from functools import lru_cache
 
 #: Models that answer structured-output and tool-calling requests today.
 #: ``gemini-2.5-flash`` is retired for new API keys (it returns 404 "no longer
-#: available to new users"), so it must not be the default. See HANDOFF.md.
+#: available to new users"), so it must not be the default. See README.md.
 # gemini-3.5-flash accepted the key but never answered a generateContent request
 # (three attempts, 45s each, zero bytes); gemini-3.5-flash-lite answers in a second.
 DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"

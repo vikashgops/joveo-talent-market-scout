@@ -48,8 +48,8 @@ def main() -> int:
             break
         payload = pending[0].value
         if payload.get("stage") == "clarify" and rounds < 2:
-            # Record what was asked and what was answered: the assessment asks for the
-            # questions the agent asked, and an answer without its question is half a record.
+            # Record what was asked and what was answered: the brief is only readable if a
+            # question and its answer stay together.
             answers = json.loads(args.answers)
             asked.append({
                 "round": rounds + 1,
