@@ -43,7 +43,7 @@ POINTER = """
 
 
 class Recorder:
-    def __init__(self, port: int, frames_dir: str):
+    def __init__(self, port: int, frames_dir: str, frame_seconds: float = FRAME_SECONDS):
         self.port = port
         self.frames_dir = frames_dir
         os.makedirs(frames_dir, exist_ok=True)
@@ -53,6 +53,7 @@ class Recorder:
         self.ws.call("Runtime.enable")
         self.ws.call("Emulation.setDeviceMetricsOverride",
                      {"width": WIDTH, "height": HEIGHT, "deviceScaleFactor": 1, "mobile": False})
+        self.frame_seconds = frame_seconds
         self.n = max([int(name.split(".")[0]) for name in os.listdir(frames_dir)
                       if name.endswith((".jpg", ".png")) and name.split(".")[0].isdigit()] or [0])
 
@@ -93,7 +94,7 @@ class Recorder:
         end = time.time() + seconds
         while time.time() < end:
             self.frame()
-            time.sleep(FRAME_SECONDS)
+            time.sleep(self.frame_seconds)
 
     # -- interaction ----------------------------------------------------
     def move_to(self, selector):
@@ -138,20 +139,20 @@ class Recorder:
         self.hold(0.8)
 
     def scroll_by(self, pixels, seconds=1.4):
-        steps = max(1, int(seconds / FRAME_SECONDS))
+        steps = max(1, int(seconds / self.frame_seconds))
         per = pixels / steps
         for _ in range(steps):
             self.js(f"window.scrollBy(0, {per});")
             self.frame()
-            time.sleep(FRAME_SECONDS)
+            time.sleep(self.frame_seconds)
 
     def scroll_to(self, y, seconds=1.6):
-        steps = max(1, int(seconds / FRAME_SECONDS))
+        steps = max(1, int(seconds / self.frame_seconds))
         start = self.js("window.scrollY") or 0
         for i in range(1, steps + 1):
             self.js(f"window.scrollTo(0, {start + (y - start) * i / steps});")
             self.frame()
-            time.sleep(FRAME_SECONDS)
+            time.sleep(self.frame_seconds)
 
 
 def build_repo_view(path: str, repo: str) -> None:
@@ -198,7 +199,11 @@ def main() -> int:
     parser.add_argument("--repo", default="/home/sandbox/work/joveo")
     parser.add_argument("--frames", default="/tmp/walkframes")
     parser.add_argument("--keep-frames", action="store_true")
-    parser.add_argument("--part", default="all", choices=["all", "home", "brief", "clarify"],
+    parser.add_argument("--frame-seconds", type=float, default=FRAME_SECONDS)
+    parser.add_argument("--duration", type=float, default=0.0,
+                        help="stretch or squeeze the captured frames to this many seconds")
+    parser.add_argument("--part", default="all",
+                        choices=["all", "home", "brief", "clarify", "tight"],
                         help="record one half, so a single shell call stays inside its time limit")
     args = parser.parse_args()
 
@@ -224,11 +229,60 @@ def main() -> int:
                 break
             except Exception:
                 time.sleep(0.25)
-        rec = Recorder(port, args.frames)
+        rec = Recorder(port, args.frames, frame_seconds=args.frame_seconds)
         key = f"?k={args.token}" if args.token else ""
         base = args.base_url.rstrip("/")
         part = args.part
         brief_open = False
+
+        if part == "tight":
+            # One pass, cut to the sentence each shot has to carry.
+            rec.go(base + "/" + key, settle=1.2)
+            rec.js("""(() => {
+                const el = document.getElementById('request');
+                el.value = 'Data Analyst, Bengaluru';
+                el.dispatchEvent(new Event('input', {bubbles: true}));
+            })()""")
+            rec.move_to("#request")
+            rec.hold(1.6)
+
+            rec.click("#start", settle=0.2)
+            rec.wait("!!document.getElementById('plan-form')", 40)
+            rec.scroll_to(300, seconds=0.6)
+            rec.hold(3.0)
+            rec.click("#plan-form button[type=submit]", settle=0.3)
+            # The brief is opened from the recorded runs rather than waited for live: the
+            # numbers are the same run's output, and a throttled model must not decide
+            # whether the recording is usable tonight.
+            rec.go(base + "/" + key + "&sample=01-data-analyst-bengaluru", settle=1.4)
+            rec.wait("!!document.querySelector('#brief .kpis')", 30)
+            rec.scroll_to(200, seconds=0.6)
+            rec.hold(2.4)
+
+            rec.scroll_by(520, seconds=0.8)
+            rec.hold(2.4)
+            rec.scroll_by(520, seconds=0.8)
+            rec.hold(2.6)
+            rec.scroll_by(520, seconds=0.8)
+            rec.hold(2.2)
+
+            rec.go(base + "/" + key, settle=0.9)
+            rec.js("""(() => {
+                const el = document.getElementById('request');
+                el.value = 'Engineer, Texas';
+                el.dispatchEvent(new Event('input', {bubbles: true}));
+            })()""")
+            rec.move_to("#request")
+            rec.hold(1.0)
+            rec.click("#start", settle=0.2)
+            rec.wait("!!document.getElementById('clarify-form')", 45)
+            rec.scroll_to(240, seconds=0.6)
+            rec.hold(4.2)
+
+            rec.go("file://" + repo_view, settle=0.8)
+            rec.hold(5.0)
+            print("tight frames:", rec.n)
+            return 0
 
         if part in ("all", "home"):
             # 1. the first page, and the request being typed
@@ -298,8 +352,10 @@ def main() -> int:
             chrome.kill()
 
     frames = sorted(os.listdir(args.frames))
-    print(f"captured {len(frames)} frames -> {len(frames) * FRAME_SECONDS:.1f} s")
-    fps = 1.0 / FRAME_SECONDS
+    natural = len(frames) * args.frame_seconds
+    print(f"captured {len(frames)} frames -> {natural:.1f} s of real time")
+    fps = len(frames) / args.duration if args.duration else 1.0 / FRAME_SECONDS
+    print(f"encoding at {fps:.3f} fps")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", f"{fps:.4f}",
            "-i", os.path.join(args.frames, "%05d.jpg"),
            "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20",
