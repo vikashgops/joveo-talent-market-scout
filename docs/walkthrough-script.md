@@ -2,6 +2,8 @@
 
 Record the screen, not the face, unless they ask otherwise. Speak slowly, and keep the code window open beside the app.
 
+**Where to record it.** Either the live URL (https://joveo-talent-scout-lovat.vercel.app, the token is in the submission pack) or `uvicorn app.main:app` on your own machine. Both run the deterministic stub and the fixtures with no keys, so the video shows the same thing, and recording from the live link also proves the deployment is real. Say that out loud once: "no keys are configured on this deployment, so the model here is a deterministic stub and the dataset is recorded, and the page says so." 
+
 **0:00 to 0:20 — What it is**
 "Talent Market Scout turns a hiring request into a market brief a CSM can hand to a client. It is a LangGraph agent: the model drives a job-board tool, retrieval pulls the passages that answer the question, and every number in the brief is computed in Python, not written by the model."
 

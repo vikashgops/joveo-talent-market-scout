@@ -39,8 +39,10 @@ What it still gets wrong: skill extraction from Adzuna snippets is weaker than f
 
 ## What I would build next
 
-1. **A Postgres checkpointer.** Done for one process: `CHECKPOINT_BACKEND=sqlite` keeps checkpoints on disk and `tests/test_persistence.py` proves a paused run resumes after the process is thrown away. What is left is the multi-instance case, where a serverless host needs Postgres rather than a local file.
-2. **Long-term memory** in a LangGraph `Store`: currency, location and seniority preferences remembered across runs, so the second brief for the same client needs no questions.
-3. **A second source with full descriptions** (company ATS boards) alongside Adzuna, merged with the same dedupe, so skill counts come from complete text.
-4. **An eval set on live model output.** The evals run on the stub and the fixture, because CI has no key. Retrieval quality is now checked for real (a term unique to one posting must retrieve it first), but the prose is not.
-5. **Cost and latency budgets per run** surfaced in the brief, since a CSM will care how long a brief takes and what it costs.
+1. **Live keys, and the measured row in `docs/performance.md`.** Every row in that table is marked unrun, because I had no model key and no jobs key and would not print a number I had not measured. One afternoon with keys turns the table from projected into measured, and it is the first thing I would do.
+2. **A Postgres checkpointer in the deployment.** Done for one process: `CHECKPOINT_BACKEND=sqlite` keeps checkpoints on disk and `tests/test_persistence.py` proves a paused run resumes after the process is thrown away. What is left is the multi-instance case, where a serverless host needs Postgres rather than a local file, and that is the honest weak point of the live URL today.
+3. **Embeddings measured against BM25 on 200 postings.** Both implementations exist behind the same interface (`app/retrieval.py`, `app/retrieval_pg.py`), and the pgvector SQL is unit-tested against a stub connection, but nothing has been run against a live model or database. The work is a key, a DSN, and an eval row comparing the two retrievers on the same queries.
+4. **Long-term memory** in a LangGraph `Store`: currency, location and seniority preferences remembered across runs, so the second brief for the same client needs no questions.
+5. **A second source with full descriptions** (company ATS boards) alongside Adzuna, merged with the same dedupe, so skill counts come from complete text.
+6. **An eval set on live model output.** The evals run on the stub and the fixture, because CI has no key. Retrieval quality is checked for real (a term unique to one posting must retrieve it first), but the prose is not.
+7. **Cost and latency budgets per run** surfaced in the brief. The routing half exists (`COST_ROUTING`, cheap model first, escalation on validation failure, the split logged); what a CSM would actually want is the per-run number on the page.
