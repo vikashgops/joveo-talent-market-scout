@@ -48,6 +48,10 @@ run after the process is thrown away.
   deterministic path, then a warning in run notes.
 - **The model invents a number:** the validator drops the insight, replaces the band with the computed
   one and flags any number not in the statistics (`test_brief_validation.py`).
+- **A free-tier rate limit:** 429s are waited out with two short backoffs; if the model still refuses,
+  the search tool is called directly so postings still arrive, and the prose falls back to the
+  deterministic summary, with run notes naming what was not model-written. The cost is real: the
+  fallback prose is flatter and says less than a model-written brief.
 
 What it still gets wrong: skill extraction from Adzuna snippets is weaker than from full
 descriptions; the confidence thresholds are a judgement call; and the recorded US postings carry no

@@ -225,6 +225,14 @@ Named so a reviewer does not have to find out the hard way:
 
 ## Known limitations
 
+- **The deployed demo runs on a free-tier model, so it is rate limited per minute.** Gemini's free
+  tier answers 429 in bursts when several runs happen close together. The agent waits them out with
+  two short backoffs (2 s, then 4 s) before it gives up on a call; if the model still refuses, the
+  search tool is called directly so postings still arrive, and the prose falls back to the
+  deterministic summary. Run notes then say plainly which parts were not model-written, and the
+  brief carries a "Degraded run" banner. So a throttled minute costs you prose quality, not a
+  broken page - and opening a recorded brief calls no model at all, which is the safe path to show
+  if the key is throttled.
 - **`MemorySaver` only.** A paused run is lost when the process restarts, and a second worker cannot see another worker's thread. Production would use `PostgresSaver`; the graph code does not change.
 - **Adzuna descriptions are snippets.** Adzuna returns a truncated description with no detail endpoint, so skill extraction runs on partial text. A source with full descriptions (a company ATS API) would extract better skills.
 - **Posted pay is not measured wages.** About 14% of US online postings disclose any pay, ranges average 28% of their midpoint, and posted wages run high in low-wage occupations and low in high-wage ones. The brief says so on every page.
