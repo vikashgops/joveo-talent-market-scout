@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any, Protocol
 
 from pydantic import BaseModel
@@ -154,6 +155,32 @@ class GoogleLLM:
             return parsed
         raise LLMError(f"{type(failure).__name__}: {failure}")
 
+    # -- rate limits -----------------------------------------------------
+    @staticmethod
+    def _is_rate_limit(exc: Exception) -> bool:
+        text = f"{type(exc).__name__}: {exc}".lower()
+        return ("429" in text or "resource exhausted" in text or "too many requests" in text
+                or "quota" in text or "rate limit" in text)
+
+    def _invoke_with_backoff(self, runnable, messages, *, attempts: int = 3):
+        """Short exponential backoff on a rate limit, because a per-minute cap is not a failure.
+
+        The free tier answers 429 in bursts. Two waits turn that into a slower answer instead
+        of a degraded brief, and anything that is not a rate limit is raised at once.
+        """
+        delay = 2.0
+        for attempt in range(1, attempts + 1):
+            try:
+                return runnable.invoke(messages)
+            except Exception as exc:  # noqa: BLE001 - re-raised unless it is a 429
+                if attempt == attempts or not self._is_rate_limit(exc):
+                    raise
+                log_event(self.log, "llm.rate_limited", level=30, outcome="retrying",
+                          detail=f"attempt={attempt} wait_s={delay}")
+                time.sleep(delay)
+                delay *= 2
+        raise LLMError("rate limited")
+
     # -- structured ------------------------------------------------------
     def structured(self, *, system: str, user: str, schema: type[BaseModel],
                    context: dict[str, Any] | None = None,
@@ -172,7 +199,7 @@ class GoogleLLM:
         with timed(self.log, "llm.structured", model=self.settings.llm_model,
                    node=schema.__name__) as extra:
             try:
-                result = runnable.invoke(messages)
+                result = self._invoke_with_backoff(runnable, messages)
                 parsed, failure = self._parsed(result, schema)
                 if parsed is not None:
                     extra["attempt"] = 1
@@ -188,7 +215,8 @@ class GoogleLLM:
                 f"Return a valid object matching the schema. No prose, no markdown fences."
             )
             try:
-                result = runnable.invoke([SystemMessage(content=system), HumanMessage(content=repair)])
+                result = self._invoke_with_backoff(
+                    runnable, [SystemMessage(content=system), HumanMessage(content=repair)])
                 parsed, failure = self._parsed(result, schema)
                 if parsed is not None:
                     extra["outcome"] = "repaired"
@@ -269,7 +297,7 @@ class GoogleLLM:
             while rounds < max_rounds:
                 rounds += 1
                 try:
-                    reply = bound.invoke(messages)
+                    reply = self._invoke_with_backoff(bound, messages)
                 except Exception as exc:
                     errors.append(f"model call failed: {type(exc).__name__}: {exc}")
                     extra["outcome"] = "error"
