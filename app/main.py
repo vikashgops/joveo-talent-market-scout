@@ -98,6 +98,8 @@ def _pending_interrupts(run_id: str) -> list[dict[str, Any]]:
 def _snapshot(run_id: str) -> dict[str, Any]:
     snapshot = graph.get_state(_config(run_id))
     values = snapshot.values or {}
+    busy = bool(RUNS.get(run_id, {}).get("busy"))
+    pending = _pending_interrupts(run_id)
     return {
         "run_id": run_id,
         "stage": values.get("stage", "new"),
@@ -121,9 +123,12 @@ def _snapshot(run_id: str) -> dict[str, Any]:
         # True while the graph is mid-flight. Without it a client that polls
         # immediately after a resume sees the *previous* interrupt and thinks the
         # run is still paused where it just left.
-        "busy": bool(RUNS.get(run_id, {}).get("busy")),
-        "pending": _pending_interrupts(run_id),
-        "finished": not (snapshot.next or ()),
+        "busy": busy,
+        "pending": pending,
+        # A run that was just created has no state yet, and a resume is mid-flight:
+        # in both cases there is nothing to call finished. Otherwise the very first
+        # poll after a POST would report a finished, empty run.
+        "finished": bool(values) and not snapshot.next and not busy and not pending,
     }
 
 
