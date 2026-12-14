@@ -147,7 +147,7 @@ class Settings:
 
     # Access control for a shared demo
     demo_access_token: str | None = None  # unset = no gate (local dev, tests)
-    rate_limit_per_minute: int = 20       # 0 disables the per-IP window
+    rate_limit_per_minute: int = 60       # 0 disables the per-IP window
     max_concurrent_runs: int = 3          # 0 disables the ceiling
 
     # Retrieval over the postings corpus
@@ -192,7 +192,7 @@ class Settings:
             log_format=_env_choice("LOG_FORMAT", "json", LOG_FORMATS),
             log_level=_env_choice("LOG_LEVEL", "INFO", LOG_LEVELS),
             demo_access_token=_env("DEMO_ACCESS_TOKEN"),
-            rate_limit_per_minute=_env_int("RATE_LIMIT_PER_MINUTE", 20, minimum=0, maximum=600),
+            rate_limit_per_minute=_env_int("RATE_LIMIT_PER_MINUTE", 60, minimum=0, maximum=600),
             max_concurrent_runs=_env_int("MAX_CONCURRENT_RUNS", 3, minimum=0, maximum=50),
             retriever=_env_choice("RETRIEVER", "bm25", RETRIEVERS),
             retrieval_top_k=_env_int("RETRIEVAL_TOP_K", 6, minimum=1, maximum=20),
