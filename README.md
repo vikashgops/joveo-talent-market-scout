@@ -83,6 +83,10 @@ State (`app/models.py`, `ScoutState`) is a `TypedDict` of Pydantic models with r
   stage, postings, tokens, error) and `CHECKPOINT_BACKEND=sqlite` keeps the graph's
   checkpoints, so a paused run survives a restart on a disk that persists. Both default to
   memory. `/api/runs` lists what the deployment has handled.
+- **The same search is an MCP tool.** `python scripts/mcp_server.py` speaks MCP over stdio
+  and exposes `search_jobs`, so another agent or an IDE can call the same provider with the
+  same caps as the graph's own tool. `pip install -r requirements-mcp.txt` first; it needs
+  no model key.
 - **Cost routing is one switch.** `COST_ROUTING=true` tries `LLM_CHEAP_MODEL` first and
   escalates to `LLM_MODEL` only when the cheap answer fails validation; each call logs the
   model that paid, the escalation count and the per-model split, so the cost delta is a

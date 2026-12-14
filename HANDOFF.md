@@ -32,6 +32,7 @@ Assessment deadline: **14 Dec 2026, 23:41 IST**. The related AI interview (Joveo
 | No-key demo note in the UI | Done | A "This is the no-key demo" card that says exactly what is fixed and what is real |
 | Access control | Done | `app/security.py`: shared token (`DEMO_ACCESS_TOKEN`), per-IP sliding window, concurrency ceiling; `tests/test_security.py` |
 | Run store + durable checkpoints | Done | `app/store.py` (SQLite `runs` table), `CHECKPOINT_BACKEND=sqlite`; `tests/test_store.py`, `tests/test_persistence.py` |
+| MCP server | Done, verified over stdio | `scripts/mcp_server.py` exposes `search_jobs` through `app/mcp_tools.py`; an initialize + tools/list + tools/call probe returns real postings |
 | Cost routing | Done, keyless to test | `ModelRouter` in `app/llm.py`: cheap model first, escalate on a validation failure, escalation count and per-model split in the log and `/api/health`; `tests/test_cost_routing.py` |
 | Retrieval (BM25) | Done, keyless | `app/retrieval.py`: chunking, BM25, scored passages into the brief prompt, pluggable `Retriever` interface; `tests/test_retrieval.py` and the retrieval-quality eval |
 
