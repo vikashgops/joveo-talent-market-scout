@@ -13,6 +13,7 @@ import json
 import re
 import time
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -82,25 +83,19 @@ class AdzunaProvider:
                days: int, limit: int) -> ProviderResult:
         result = ProviderResult()
         per_page = min(self.settings.results_per_page, 50)
-        for title in titles:
-            page = 1
-            while len(result.postings) < limit and page <= 4:
-                params = {
-                    "app_id": self.settings.adzuna_app_id,
-                    "app_key": self.settings.adzuna_app_key,
-                    "what": title,
-                    "results_per_page": per_page,
-                    "max_days_old": days,
-                    "sort_by": "date",
-                    "content-type": "application/json",
-                }
-                if location:
-                    params["where"] = location
-                try:
-                    payload = _get_json(self.BASE.format(country=country, page=page), params, self.settings)
-                except ProviderError as exc:
-                    result.errors.append(str(exc))
-                    break
+        # Titles are independent searches, so their page-1 calls go out together and a
+        # later page is only fetched for the titles that still have results to give.
+        # The cap keeps us inside what a free Adzuna key tolerates.
+        active = list(dict.fromkeys(titles))
+        page = 1
+        while active and page <= 4 and len(result.postings) < limit:
+            payloads = self._fetch_pages(active, page=page, location=location, country=country,
+                                         days=days, per_page=per_page, errors=result.errors)
+            still: list[str] = []
+            for title in active:                    # title order, so the result is stable
+                payload = payloads.get(title)
+                if payload is None:
+                    continue
                 rows = payload.get("results", []) or []
                 result.queries.append(f"{title} @ {location or country} (page {page})")
                 for row in rows:
@@ -108,11 +103,10 @@ class AdzunaProvider:
                     posting = self._to_posting(row)
                     if posting:
                         result.postings.append(posting)
-                if len(rows) < per_page:
-                    break
-                page += 1
-            if len(result.postings) >= limit:
-                break
+                if len(rows) >= per_page and len(result.postings) < limit:
+                    still.append(title)
+            active = still
+            page += 1
         predicted = sum(1 for p in result.postings if p.salary_period == "predicted")
         if predicted:
             result.notes.append(
@@ -120,6 +114,36 @@ class AdzunaProvider:
                 "excluded from the pay-disclosure share and from the salary distribution"
             )
         return result
+
+    def _fetch_pages(self, titles: list[str], *, page: int, location: str, country: str,
+                     days: int, per_page: int, errors: list[str]) -> dict[str, dict[str, Any]]:
+        """One page for each title, in parallel, bounded by FETCH_CONCURRENCY."""
+        def call(title: str) -> tuple[str, dict[str, Any]]:
+            params = {
+                "app_id": self.settings.adzuna_app_id,
+                "app_key": self.settings.adzuna_app_key,
+                "what": title,
+                "results_per_page": per_page,
+                "max_days_old": days,
+                "sort_by": "date",
+                "content-type": "application/json",
+            }
+            if location:
+                params["where"] = location
+            return title, _get_json(self.BASE.format(country=country, page=page), params, self.settings)
+
+        payloads: dict[str, dict[str, Any]] = {}
+        workers = max(1, min(self.settings.fetch_concurrency, len(titles)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(call, title): title for title in titles}
+            for future in as_completed(futures):
+                try:
+                    name, payload = future.result()
+                except ProviderError as exc:
+                    errors.append(f"{futures[future]} (page {page}): {exc}")
+                    continue
+                payloads[name] = payload
+        return payloads
 
     def _to_posting(self, row: dict[str, Any]) -> Posting | None:
         title = (row.get("title") or "").strip()
@@ -159,12 +183,26 @@ class RemotiveProvider:
         result = ProviderResult(notes=["Remotive is remote-only and has no location filter; "
                                        "location relevance is checked by the agent, not the API"])
         seen: set[str] = set()
-        for title in titles:
+
+        def call(title: str) -> tuple[str, dict[str, Any]]:
             params = {"search": title, "limit": min(limit, 100)}
-            try:
-                payload = _get_json(self.BASE, params, self.settings)
-            except ProviderError as exc:
-                result.errors.append(str(exc))
+            return title, _get_json(self.BASE, params, self.settings)
+
+        payloads: dict[str, dict[str, Any]] = {}
+        workers = max(1, min(self.settings.fetch_concurrency, len(titles)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(call, title): title for title in titles}
+            for future in as_completed(futures):
+                try:
+                    name, payload = future.result()
+                except ProviderError as exc:
+                    result.errors.append(f"{futures[future]}: {exc}")
+                    continue
+                payloads[name] = payload
+
+        for title in titles:
+            payload = payloads.get(title)
+            if payload is None:
                 continue
             rows = payload.get("jobs", []) or []
             result.queries.append(f"{title} (remote)")

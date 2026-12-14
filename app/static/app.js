@@ -66,12 +66,12 @@ function beginProgress(label) {
   const started = Date.now();
   $("spinner").classList.remove("hidden");
   $("status-line").textContent = label;
-  $("progress-note").textContent = "A live run reads every posting in batches; this usually takes 20 to 60 seconds.";
+  $("progress-note").textContent = "A live run reads every posting in batches; on the recorded dataset that takes about ten seconds, and an identical repeat search comes back from cache.";
   const tick = () => {
     const seconds = Math.round((Date.now() - started) / 1000);
     $("elapsed").textContent = seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-    if (seconds === 25) $("progress-note").textContent = "Still working. A batched run on 200 postings takes longer than a small one.";
-    if (seconds === 60) $("progress-note").textContent = "Still working. On a free model tier a rate limit can slow this down; the run notes will say if a step fell back.";
+    if (seconds === 20) $("progress-note").textContent = "Still working. A batched run on 200 postings takes longer than a small one.";
+    if (seconds === 45) $("progress-note").textContent = "Still working. On a free model tier a rate limit can slow this down; the run notes will say if a step fell back.";
   };
   tick();
   clock = setInterval(tick, 1000);
@@ -288,7 +288,8 @@ function renderPlan(snap, payload) {
     <p class="eyebrow">Paused for you</p>
     <h2>Approve the search plan</h2>
     <p class="hint">Nothing is fetched until you approve. Edit anything that looks wrong.</p>
-    <p class="next">Next: I fetch postings, read every one in batches, and write the brief. That takes 20 to 60 seconds.</p>
+    ${snap.plan_cached ? `<p class="hint cached-note">This plan is reused from an identical search a moment ago, so no model call was made to plan it again.</p>` : ""}
+    <p class="next">Next: I fetch postings, read every one in batches, and write the brief. On the recorded dataset that takes about ten seconds; an identical search within ten minutes comes back from cache.</p>
     <form id="plan-form">
       <div class="plan-grid">
         <div class="full">
@@ -305,7 +306,7 @@ function renderPlan(snap, payload) {
         </div>
         <div>
           <label>Target postings</label>
-          <input type="text" name="target" value="${esc(plan.target_postings || 60)}">
+          <input type="text" name="target" value="${esc(plan.target_postings || 30)}">
         </div>
         <div>
           <label>Country</label>
@@ -333,6 +334,13 @@ function renderPlan(snap, payload) {
   $("reject").addEventListener("click", () => resume({ approved: false }));
 }
 
+function cacheAge(seconds) {
+  const s = Math.max(0, Math.round(seconds || 0));
+  if (s < 90) return `${s} seconds`;
+  const m = Math.round(s / 60);
+  return m === 1 ? "a minute" : `${m} minutes`;
+}
+
 function renderBrief(snap) {
   const brief = snap.brief;
   const volume = brief.volume || {};
@@ -356,6 +364,7 @@ function renderBrief(snap) {
         <p>${volume.postings_analysed} postings analysed from ${volume.postings_discovered} fetched \u00b7 source ${esc(notes.provider || "")}</p>
       </div>
       <p class="summary">${esc(brief.summary)}</p>
+      ${snap.cached ? `<p class="hint cached-note">From cache: an identical search ran ${cacheAge(snap.cached.age_seconds)} ago and this is that brief, returned without another run.</p>` : ""}
       <div class="kpis">
         <div class="kpi"><div class="v">${volume.postings_analysed}</div><div class="k">postings</div></div>
         <div class="kpi"><div class="v">${volume.distinct_employers}</div><div class="k">employers</div></div>

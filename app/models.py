@@ -219,6 +219,7 @@ class ScoutState(TypedDict, total=False):
     answers: list[dict[str, Any]]    # AnswerRecord
     clarification_rounds: int
     search_plan: dict[str, Any]      # SearchPlan
+    cached_plan: dict[str, Any]      # a plan reused from an identical earlier search
     plan_approved: bool
     plan_edited_by_user: bool
     postings: list[dict[str, Any]]   # Posting

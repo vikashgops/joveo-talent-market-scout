@@ -58,7 +58,8 @@ Given the request, produce:
 - location: the place to search, as the user would type it into a job board.
 - country_code: the Adzuna country code for that place (in, us, gb, au, ca, de, fr, nl, sg).
 - date_range_days: how far back to look. 30 for a normal market, 60 to 90 for a niche role.
-- target_postings: how many postings would be enough to answer confidently, between 20 and 120.
+- target_postings: how many postings would be enough to answer confidently, between 20 and 60.
+  More postings cost time and tokens; 25 to 35 is usually enough to see a market.
 - rationale: one sentence on the choices.
 
 Respond with the structured object only."""

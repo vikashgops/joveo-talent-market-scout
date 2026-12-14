@@ -7,8 +7,10 @@ human-in-the-loop visible from the outside.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +24,7 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from .cache import BriefCache
 from .config import Settings
 from .deps import Deps
 from .graph import build_graph
@@ -61,6 +64,8 @@ graph = build_graph(deps, checkpointer)
 RUN_STORE = RunStore(settings.run_store_path if settings.run_store == "sqlite" else ":memory:")
 LIMITER = RateLimiter(settings.rate_limit_per_minute)
 GATE = ConcurrencyGate(settings.max_concurrent_runs)
+#: Finished briefs, so an identical repeat search inside the TTL is instant.
+CACHE = BriefCache(settings.brief_cache_ttl_seconds)
 
 # One startup line that says what this process is actually running, so a deploy
 # problem ("the host still has no key") is visible without opening the app.
@@ -95,7 +100,40 @@ def _pending_interrupts(run_id: str) -> list[dict[str, Any]]:
     return payloads
 
 
+def _plan_key(request_text: str) -> str:
+    """The same words asked of the same provider and model."""
+    blob = json.dumps({
+        "plan_for": " ".join(str(request_text).lower().split()),
+        "provider": deps.provider.name,
+        "model": settings.llm_model if settings.google_api_key else "stub",
+    }, sort_keys=True, default=str)
+    return "plan:" + hashlib.sha256(blob.encode()).hexdigest()[:32]
+
+
+def _cache_key(run_id: str, payload: dict[str, Any]) -> str:
+    """The same request, the same approved plan, the same provider and model."""
+    text = " ".join(str(RUNS.get(run_id, {}).get("request_text", "")).lower().split())
+    blob = json.dumps({
+        "request": text,
+        "payload": payload,
+        "provider": deps.provider.name,
+        "model": settings.llm_model if settings.google_api_key else "stub",
+    }, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:32]
+
+
+#: Keys of a finished snapshot worth replaying from cache; anything about this
+#: particular run (ids, timings, busy flags) is rebuilt when it is served.
+CACHEABLE_KEYS = ("stage", "request", "search_plan", "plan_approved", "postings_found",
+                  "fetch_stats", "volume", "compensation", "skills", "outlook",
+                  "brief", "brief_markdown", "errors")
+
+
 def _snapshot(run_id: str) -> dict[str, Any]:
+    replayed = RUNS.get(run_id, {}).get("cached_snapshot")
+    if replayed:
+        return {**replayed, "run_id": run_id, "busy": False, "pending": [], "error": None,
+                "finished": True, "cached": RUNS.get(run_id, {}).get("cached")}
     snapshot = graph.get_state(_config(run_id))
     values = snapshot.values or {}
     busy = bool(RUNS.get(run_id, {}).get("busy"))
@@ -125,6 +163,7 @@ def _snapshot(run_id: str) -> dict[str, Any]:
         # run is still paused where it just left.
         "busy": busy,
         "pending": pending,
+        "plan_cached": bool(RUNS.get(run_id, {}).get("plan_cached")),
         # A run that was just created has no state yet, and a resume is mid-flight:
         # in both cases there is nothing to call finished. Otherwise the very first
         # poll after a POST would report a finished, empty run.
@@ -161,6 +200,7 @@ def health() -> JSONResponse:
         "min_postings_for_analysis": settings.min_postings_for_analysis,
         "max_postings": settings.max_postings,
         "runs_in_memory": len(RUNS),
+        "brief_cache": CACHE.stats(),
     })
 
 
@@ -173,13 +213,22 @@ async def start_run(body: StartRequest, request: Request) -> JSONResponse:
                             headers={"Retry-After": "30"})
     run_id = f"run-{uuid.uuid4().hex[:12]}"
     RUNS[run_id] = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "request_text": body.request_text}
+                    "request_text": body.request_text,
+                    "started_monotonic": time.monotonic()}
     RUN_STORE.create(run_id, body.request_text)
     log_event(log, "run.start", run_id=run_id, detail=f"request_chars={len(body.request_text)}")
-    # Return at once and let the client poll: a live run takes 20-60 seconds, and a
-    # request that blocks for that long cannot show progress or survive a slow host.
+    # Return at once and let the client poll: a live run takes about ten seconds on the
+    # recorded dataset and longer against a live jobs API, and a request that blocks for
+    # that long cannot show progress or survive a slow host.
     RUNS.setdefault(run_id, {})["busy"] = True
-    task = asyncio.create_task(_drive(run_id, {"request_text": body.request_text, "run_id": run_id}))
+    # An identical request asked a moment ago already has a plan; reuse it so the
+    # repeat gets to the approval pause without another model call.
+    plan_hit = CACHE.get(_plan_key(body.request_text))
+    RUNS[run_id]["plan_cached"] = bool(plan_hit)
+    initial: dict[str, Any] = {"request_text": body.request_text, "run_id": run_id}
+    if plan_hit and plan_hit.snapshot.get("plan"):
+        initial["cached_plan"] = plan_hit.snapshot["plan"]
+    task = asyncio.create_task(_drive(run_id, initial))
     TASKS.add(task)
     task.add_done_callback(TASKS.discard)
     return JSONResponse(_snapshot(run_id))
@@ -193,6 +242,25 @@ async def resume_run(run_id: str, body: ResumeRequest, request: Request) -> JSON
     if not body.payload:
         raise HTTPException(status_code=400, detail="resume payload must not be empty")
     log_event(log, "run.resume", run_id=run_id, detail=f"keys={','.join(sorted(body.payload))}")
+    key = _cache_key(run_id, body.payload)
+    RUNS.setdefault(run_id, {})["cache_key"] = key
+    hit = CACHE.get(key)
+    if hit is not None:
+        # The plan was shown and approved as usual; only the expensive part is reused,
+        # and the snapshot says so, so nobody is told a fresh run happened.
+        GATE.release()
+        RUNS[run_id].update(
+            busy=False,
+            cached={"hit": True, "age_seconds": round(hit.age_seconds, 1),
+                    "source_run_id": hit.source_run_id,
+                    "saved_seconds": round(hit.elapsed_seconds, 1)},
+            cached_snapshot={k: hit.snapshot.get(k) for k in CACHEABLE_KEYS},
+        )
+        RUN_STORE.update(run_id, status="finished", stage=hit.snapshot.get("stage", "done"),
+                         postings=hit.snapshot.get("postings_found", 0))
+        log_event(log, "run.cached", run_id=run_id, stage="cached", outcome="hit",
+                  detail=f"source={hit.source_run_id} age_s={round(hit.age_seconds, 1)}")
+        return JSONResponse(_snapshot(run_id))
     RUNS.setdefault(run_id, {})["busy"] = True
     task = asyncio.create_task(_drive(run_id, Command(resume=body.payload)))
     TASKS.add(task)
@@ -223,6 +291,19 @@ async def _drive(run_id: str, input_or_command: Any) -> None:
         tokens=usage.get("tokens_total", 0),
         model_calls=usage.get("calls", 0),
     )
+    paused_on_plan = any((item.get("value") or {}).get("stage") == "plan"
+                         for item in snapshot["pending"])
+    if paused_on_plan and snapshot.get("search_plan"):
+        elapsed_plan = time.monotonic() - RUNS.get(run_id, {}).get(
+            "started_monotonic", time.monotonic())
+        CACHE.put(_plan_key(RUNS.get(run_id, {}).get("request_text", "")),
+                  {"plan": snapshot["search_plan"]},
+                  source_run_id=run_id, elapsed_seconds=elapsed_plan)
+    if snapshot["finished"] and snapshot.get("brief") and RUNS.get(run_id, {}).get("cache_key"):
+        elapsed = time.monotonic() - RUNS[run_id].get("started_monotonic", time.monotonic())
+        CACHE.put(RUNS[run_id]["cache_key"],
+                  {k: snapshot.get(k) for k in CACHEABLE_KEYS},
+                  source_run_id=run_id, elapsed_seconds=elapsed)
     log_event(log, "run.paused" if snapshot["pending"] else "run.finished", run_id=run_id,
               stage=snapshot["stage"], postings=snapshot["postings_found"])
 

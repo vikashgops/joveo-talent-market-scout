@@ -130,6 +130,8 @@ class Settings:
     max_broaden_attempts: int = 2
     batch_size: int = 20
     results_per_page: int = 50
+    fetch_concurrency: int = 4            # parallel job-board calls; a free key tolerates a few
+    brief_cache_ttl_seconds: int = 600    # identical repeat search inside this window is instant
     http_timeout: float = 20.0
     http_attempts: int = 3
 
@@ -180,6 +182,8 @@ class Settings:
             min_postings_for_analysis=_env_int("MIN_POSTINGS_FOR_ANALYSIS", 12, minimum=1, maximum=500),
             max_broaden_attempts=_env_int("MAX_BROADEN_ATTEMPTS", 2, minimum=0, maximum=5),
             batch_size=_env_int("BATCH_SIZE", 20, minimum=1, maximum=60),
+            fetch_concurrency=_env_int("FETCH_CONCURRENCY", 4, minimum=1, maximum=8),
+            brief_cache_ttl_seconds=_env_int("BRIEF_CACHE_TTL_SECONDS", 600, minimum=0, maximum=3600),
             results_per_page=_env_int("RESULTS_PER_PAGE", 50, minimum=1, maximum=50),
             http_timeout=_env_float("HTTP_TIMEOUT", 20.0, minimum=1.0, maximum=120.0),
             http_attempts=_env_int("HTTP_ATTEMPTS", 3, minimum=1, maximum=10),
@@ -245,6 +249,8 @@ class Settings:
             "jobs_provider": self.jobs_provider,
             "adzuna_keys_set": self.adzuna_configured,
             "batch_size": self.batch_size,
+            "fetch_concurrency": self.fetch_concurrency,
+            "brief_cache_ttl_seconds": self.brief_cache_ttl_seconds,
             "max_postings": self.max_postings,
             "min_postings_for_analysis": self.min_postings_for_analysis,
             "require_plan_approval": self.require_plan_approval,

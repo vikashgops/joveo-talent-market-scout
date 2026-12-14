@@ -20,7 +20,7 @@ def _fallback_plan(request: dict[str, Any], country: str) -> SearchPlan:
         location=request.get("location") or "India",
         country_code=country,
         date_range_days=30,
-        target_postings=60,
+        target_postings=30,
         rationale="deterministic fallback plan",
     )
 
@@ -31,8 +31,17 @@ def make_plan_node(deps: Deps):
         country = country_for_location(request.get("location", ""), deps.settings.default_country)
         errors: list[str] = []
         log = get_logger("node.plan")
+        plan: SearchPlan | None = None
+        if state.get("cached_plan"):
+            try:
+                plan = SearchPlan(**state["cached_plan"])
+                log_event(log, "node.plan", run_id=state.get("run_id"), stage="planned",
+                          outcome="cached",
+                          detail="plan reused from an identical search a moment ago")
+            except (TypeError, ValueError):
+                plan = None
         try:
-            plan = deps.llm.structured(
+            plan = plan or deps.llm.structured(
                 system=PLAN_SYSTEM,
                 user=(f"Role: {request.get('role')}\nLocation: {request.get('location')}\n"
                       f"Details: {request.get('extra_details') or 'none'}\n"
