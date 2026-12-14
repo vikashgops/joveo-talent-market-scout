@@ -147,6 +147,7 @@ def new_tab(port, url="about:blank"):
 PORT = 0
 APP = ""
 OUT = ""
+TOKEN = ""
 results, console_errors = [], []
 
 def check(name, ok, detail=""):
@@ -205,13 +206,21 @@ class Page:
                     console_errors.append(f"log: {e.get('text','')[:160]} {e.get('url','')}")
 
 
+def u(query=""):
+    """APP + path + query, plus the demo token when one was passed."""
+    url = APP + "/" + ("?" + query if query else "")
+    if TOKEN:
+        url += ("&" if query else "?") + "k=" + TOKEN
+    return url
+
+
 def overflow(p):
     return p.js("document.documentElement.scrollWidth - window.innerWidth")
 
 
 def run(width, height, label):
     p = Page(width, height, label)
-    p.go(APP + "/")
+    p.go(u())
     p.wait("document.getElementById('badges').children.length > 0")
     check(f"{label} home: mode card explains the no-key demo",
           p.js("!document.getElementById('mode-card').classList.contains('hidden') && document.getElementById('mode-card').textContent.includes('no-key demo')"))
@@ -245,17 +254,17 @@ def run(width, height, label):
     check(f"{label} brief: no horizontal overflow", overflow(p) <= 0, overflow(p))
     p.shot("brief")
 
-    p.go(APP + "/")
+    p.go(u())
     p.wait("document.querySelectorAll('#samples button').length > 0")
     p.js("document.querySelector('#samples button').click()")
     check(f"{label} sample opens", p.wait("!!document.querySelector('#brief .kpis')", 20))
     check(f"{label} sample hides download links", not p.js("!!document.querySelector('#brief .actions')"))
-    p.go(APP + "/?request=Data%20Analyst%2C%20Bengaluru&auto=1")
+    p.go(u("request=Data%20Analyst%2C%20Bengaluru&auto=1"))
     check(f"{label} direct plan pause", p.wait("!!document.getElementById('plan-form')", 30))
     p.js("document.getElementById('reject').click()")
     check(f"{label} rejected plan still finishes", p.wait("!!document.querySelector('#brief .kpis')", 40))
     check(f"{label} brief has download links", bool(p.js("!!document.querySelector('#brief .actions a')")))
-    p.go(APP + "/?sample=does-not-exist")
+    p.go(u("sample=does-not-exist"))
     ok = p.wait("(document.getElementById('status-line').textContent || '').includes('could not be loaded')", 15)
     check(f"{label} bad sample shows a readable error", ok, p.js("document.getElementById('status-line').textContent"))
     p.drain()
@@ -263,12 +272,15 @@ def run(width, height, label):
 
 
 def main() -> int:
-    global PORT, APP, OUT
+    global PORT, APP, OUT, TOKEN
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--token", default="", help="demo access token; appended as ?k= so the same checks can run against a gated deployment")
     parser.add_argument("--chrome", default=shutil.which("google-chrome") or shutil.which("chromium") or "")
     parser.add_argument("--screenshots", default="", help="copy the four canonical shots into this folder")
     args = parser.parse_args()
+    global TOKEN
+    TOKEN = args.token.strip()
     if not args.chrome:
         print("no Chrome binary found; pass --chrome", file=sys.stderr)
         return 2

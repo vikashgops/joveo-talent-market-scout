@@ -10,8 +10,11 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <h1>Talent Market Scout</h1>
-      <p class="tag">Turn a hiring request into an evidence-backed market brief.</p>
+      <span class="mark" aria-hidden="true">TM</span>
+      <div>
+        <h1>Talent Market Scout</h1>
+        <p class="tag">Turn a hiring request into an evidence-backed market brief.</p>
+      </div>
     </div>
     <div class="badges" id="badges"></div>
   </div>
@@ -19,6 +22,7 @@
 
 <main class="wrap">
   <section class="card" id="start-card">
+    <p class="eyebrow">Start here</p>
     <label class="label" for="request">Hiring request</label>
     <div class="row">
       <input id="request" type="text" placeholder="Role, location" autocomplete="off" spellcheck="false">
@@ -40,6 +44,7 @@
   <section class="hidden" id="brief"></section>
 
   <section class="card" id="samples-card">
+    <p class="eyebrow">No run needed</p>
     <h2>Sample runs</h2>
     <p class="hint">Recorded runs kept in the repo, openable without starting a new one.</p>
     <div id="samples"><p class="hint">Loading samples…</p></div>

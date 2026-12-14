@@ -127,10 +127,17 @@ async function boot() {
   if (health) {
     const badges = [];
     const jobs = health.jobs || {};
-    badges.push(`<span class="badge">data: ${esc(jobs.provider || "unknown")}</span>`);
-    if (jobs.degraded) badges.push(`<span class="badge warn">offline fixture data</span>`);
-    badges.push(`<span class="badge">model: ${esc(health.llm_provider)}${health.llm_model && health.llm_provider !== "stub" ? " · " + esc(health.llm_model) : ""}</span>`);
-    if (health.llm_stub_reason) badges.push(`<span class="badge warn">stub model, no API key</span>`);
+    const noModel = Boolean(health.llm_stub_reason);
+    if (noModel && jobs.degraded) {
+      // One quiet pill, same facts as the mode card below it: no key here, so stub
+      // prose over a recorded fixture. It must not read as live data.
+      badges.push(`<span class="badge warn">no-key demo · stub model, fixture data</span>`);
+    } else {
+      badges.push(`<span class="badge">data: ${esc(jobs.provider || "unknown")}</span>`);
+      if (jobs.degraded) badges.push(`<span class="badge warn">fixture data, no jobs key</span>`);
+      badges.push(`<span class="badge">model: ${esc(health.llm_provider)}${health.llm_model && health.llm_provider !== "stub" ? " · " + esc(health.llm_model) : ""}</span>`);
+      if (noModel) badges.push(`<span class="badge warn">stub model, no API key</span>`);
+    }
     $("badges").innerHTML = badges.join("");
     renderMode(health);
   }
@@ -159,6 +166,7 @@ function renderMode(health) {
   if (noJobs) parts.push("postings come from a recorded fixture dataset, not a live job board");
   $("mode-card").classList.remove("hidden");
   $("mode-card").innerHTML = `
+    <p class="eyebrow">About this demo</p>
     <h2>This is the no-key demo</h2>
     <p class="hint">Right now ${parts.join(" and ")}. The graph, the statistics, the validator and the
     brief are the real ones: only the prose and the postings are fixed, which is why every number still
@@ -172,6 +180,8 @@ async function startRun() {
   if (text.length < 3) { $("request").focus(); return; }
   $("start").disabled = true;
   $("brief").classList.add("hidden");
+  $("mode-card").classList.add("hidden");
+  $("start-card").classList.add("compact");
   $("samples-card").classList.add("hidden");
   $("progress-card").classList.remove("hidden");
   $("pause-card").classList.add("hidden");
@@ -236,6 +246,7 @@ function renderClarify(snap, payload) {
   const questions = payload.questions || [];
   $("pause-card").classList.remove("hidden");
   $("pause-card").innerHTML = `
+    <p class="eyebrow">Paused for you</p>
     <h2>One thing before I search</h2>
     <p class="hint">${questions.length} question${questions.length === 1 ? "" : "s"}: the search changes a lot depending on the answer.</p>
     <p class="next">Next: you answer, I draft a search plan, and nothing is fetched until you approve it.</p>
@@ -266,6 +277,7 @@ function renderPlan(snap, payload) {
   const plan = payload.plan || {};
   $("pause-card").classList.remove("hidden");
   $("pause-card").innerHTML = `
+    <p class="eyebrow">Paused for you</p>
     <h2>Approve the search plan</h2>
     <p class="hint">Nothing is fetched until you approve. Edit anything that looks wrong.</p>
     <p class="next">Next: I fetch postings, read every one in batches, and write the brief. That takes 20 to 60 seconds.</p>
@@ -318,41 +330,54 @@ function renderBrief(snap) {
   const volume = brief.volume || {};
   const comp = brief.compensation || {};
   const band = comp.median && comp.postings_disclosed >= 5
-    ? `${money(comp.p25, comp.currency)} – ${money(comp.p75, comp.currency)}`
+    ? `${money(comp.p25, comp.currency)} \u2013 ${money(comp.p75, comp.currency)}`
     : "not published";
   const skills = (brief.skills || []).slice(0, 10);
   const maxCount = Math.max(1, ...skills.map((s) => s.postings));
   const notes = brief.run_notes || {};
+  const failures = (notes.model_failures || []).length;
 
   $("brief").classList.remove("hidden");
+  // The brief is the payload; the example chips only push it down the page.
+  $("start-card").classList.add("compact");
   $("brief").innerHTML = `
-    <div class="card">
+    <section class="card">
+      <p class="eyebrow">Market brief</p>
       <div class="brief-head">
         <h2>${esc(brief.request.role)} in ${esc(brief.request.location)}</h2>
-        <p>${volume.postings_analysed} postings analysed from ${volume.postings_discovered} fetched · source ${esc(notes.provider || "")}</p>
+        <p>${volume.postings_analysed} postings analysed from ${volume.postings_discovered} fetched \u00b7 source ${esc(notes.provider || "")}</p>
       </div>
       <p class="summary">${esc(brief.summary)}</p>
       <div class="kpis">
         <div class="kpi"><div class="v">${volume.postings_analysed}</div><div class="k">postings</div></div>
         <div class="kpi"><div class="v">${volume.distinct_employers}</div><div class="k">employers</div></div>
         <div class="kpi"><div class="v">${Math.round((comp.share_disclosed || 0) * 100)}%</div><div class="k">disclose pay</div></div>
-        <div class="kpi"><div class="v">${esc(brief.hiring_outlook)}</div><div class="k">outlook</div></div>
+        <div class="kpi"><div class="v word">${esc(brief.hiring_outlook)}</div><div class="k">outlook</div></div>
       </div>
       <p class="hint">${esc(brief.outlook_reason)}</p>
-      ${(notes.model_failures || []).length ? `
+      ${failures ? `
         <div class="banner">
-          <strong>Degraded run.</strong> The live model failed ${(notes.model_failures || []).length} time(s);
+          <strong>Degraded run.</strong> The live model failed ${failures} time(s);
           those steps used the deterministic fallback. Details in Run notes.
         </div>` : ""}
+      <div class="actions">
+        <a class="chip" href="/api/runs/${runId}/brief.md" target="_blank" rel="noopener">Download Markdown</a>
+        <a class="chip" href="/api/runs/${runId}/brief.json" target="_blank" rel="noopener">Download JSON</a>
+        <button class="ghost" onclick="location.reload()">New search</button>
+      </div>
+    </section>
 
+    <section class="card">
       <h3>Pay</h3>
       <div class="table-scroll"><table class="pay">
-        <tr><th>Band (p25 – p75)</th><td class="num">${band}</td></tr>
-        <tr><th>Median</th><td class="num">${comp.median ? money(comp.median, comp.currency) : "n/a"}</td></tr>
+        <tr><th>Band (p25 \u2013 p75)</th><td class="num">${band === "not published" ? '<span class="muted-value">not published</span>' : band}</td></tr>
+        <tr><th>Median</th><td class="num">${comp.median ? money(comp.median, comp.currency) : '<span class="muted-value">n/a</span>'}</td></tr>
         <tr><th>Disclosed</th><td class="num">${comp.postings_disclosed} of ${comp.postings_total}</td></tr>
       </table></div>
       ${comp.note ? `<p class="hint">${esc(comp.note)}</p>` : ""}
+    </section>
 
+    <section class="card">
       <h3>Skills in demand</h3>
       <div class="table-scroll"><table>
         ${skills.map((s) => `<tr>
@@ -362,32 +387,40 @@ function renderBrief(snap) {
           <td class="num">${Math.round(s.share * 100)}%</td>
         </tr>`).join("") || `<tr><td>No skill met the reporting floor.</td></tr>`}
       </table></div>
+    </section>
 
+    <section class="card">
       <h3>Insights</h3>
       ${(brief.insights || []).map((insight) => `
         <div class="insight ${esc(insight.confidence)}">
           <div class="tagrow"><span class="conf ${esc(insight.confidence)}">${esc(insight.confidence)}</span>
-          <span class="evidence">${insight.evidence_count} postings · ${esc(insight.basis)}</span></div>
+          <span class="evidence">${insight.evidence_count} postings \u00b7 ${esc(insight.basis)}</span></div>
           <div>${esc(insight.claim)}</div>
           <div class="evidence">${esc(insight.confidence_reason)}</div>
         </div>`).join("")}
+    </section>
 
+    <section class="card">
       <h3>Recommendations</h3>
       <ul class="recs">
         <li><b>Job title to advertise</b>${esc(brief.recommendations.title)}</li>
         <li><b>Salary band</b>${esc(brief.recommendations.salary_band)}</li>
         <li><b>Lead the job description with</b>${esc((brief.recommendations.skills || []).join(", "))}</li>
       </ul>
+    </section>
 
+    <section class="card">
       <h3>Top employers</h3>
       <div class="table-scroll"><table>${(volume.top_employers || []).map((row) =>
         `<tr><td>${esc(row.company)}</td><td class="num">${row.postings}</td></tr>`).join("")}</table></div>
+    </section>
 
+    <section class="card">
       <details>
         <summary>Run notes (${(notes.warnings || []).length} warnings)</summary>
         <ul>
           <li>Discovered ${notes.postings_discovered}, analysed ${notes.postings_analysed}, broaden attempts ${notes.broaden_attempts}</li>
-          ${(notes.questions_asked || []).map((q) => `<li>${esc(q.question)} → ${esc(q.answer)}</li>`).join("")}
+          ${(notes.questions_asked || []).map((q) => `<li>${esc(q.question)} \u2192 ${esc(q.answer)}</li>`).join("")}
           ${(notes.retrieval && notes.retrieval.retriever)
             ? `<li>Retrieval: ${esc(notes.retrieval.retriever)}, ${notes.retrieval.passages} passages from ${notes.retrieval.corpus_chunks} chunks, top score ${notes.retrieval.top_score}</li>`
             : ""}
@@ -395,13 +428,7 @@ function renderBrief(snap) {
           ${(notes.warnings || []).map((w) => `<li>${esc(w)}</li>`).join("")}
         </ul>
       </details>
-
-      <div class="actions">
-        <a class="chip" href="/api/runs/${runId}/brief.md" target="_blank" rel="noopener">Download Markdown</a>
-        <a class="chip" href="/api/runs/${runId}/brief.json" target="_blank" rel="noopener">Download JSON</a>
-        <button class="ghost" onclick="location.reload()">New search</button>
-      </div>
-    </div>`;
+    </section>`;
   $("samples-card").classList.remove("hidden");
 }
 
