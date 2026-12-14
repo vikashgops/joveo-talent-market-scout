@@ -3,7 +3,7 @@
     pip install -r requirements-mcp.txt
     python scripts/mcp_server.py
 
-Speaks MCP over stdio, so an MCP client (Claude Desktop, an IDE, another agent) can
+Speaks MCP over stdio, so an MCP client (an IDE, another agent, any MCP host) can
 call `search_jobs` and get the same postings the graph's own tool returns. It is a
 second front door to `app/mcp_tools.search_jobs`, not a second implementation.
 
