@@ -18,7 +18,10 @@ def _poll(client: TestClient, run_id: str, until: str, timeout: float = 60.0) ->
     body: dict = {}
     while time.monotonic() < deadline:
         body = client.get(f"/api/runs/{run_id}").json()
-        if until == "pause" and body["pending"]:
+        # The graph writes the interrupt slightly before the driving task clears busy,
+        # so a pause is only settled once both are true. That window is why `finished`
+        # also requires "not busy".
+        if until == "pause" and body["pending"] and not body["busy"]:
             return body
         if until == "done" and body["finished"]:
             return body
