@@ -263,9 +263,13 @@ def run(width, height, label):
     check(f"{label} sample opens", p.wait("!!document.querySelector('#brief .kpis')", 20))
     check(f"{label} sample hides download links", not p.js("!!document.querySelector('#brief .actions')"))
     p.go(u("request=Data%20Analyst%2C%20Bengaluru&auto=1"))
-    check(f"{label} direct plan pause", p.wait("!!document.getElementById('plan-form')", 30))
-    p.js("document.getElementById('reject').click()")
-    check(f"{label} rejected plan still finishes", p.wait("!!document.querySelector('#brief .kpis')", 40))
+    # A live model takes longer to reach the plan than a stub, so wait properly and
+    # never click a button that is not there: a missing pause is a failed check, not a crash.
+    paused = p.wait("!!document.getElementById('reject')", 75)
+    check(f"{label} direct plan pause", paused)
+    if paused:
+        p.js("document.getElementById('reject').click()")
+        check(f"{label} rejected plan still finishes", p.wait("!!document.querySelector('#brief .kpis')", 75))
     check(f"{label} brief has download links", bool(p.js("!!document.querySelector('#brief .actions a')")))
     p.go(u("sample=does-not-exist"))
     ok = p.wait("(document.getElementById('status-line').textContent || '').includes('could not be loaded')", 15)
@@ -281,6 +285,7 @@ def main() -> int:
     parser.add_argument("--token", default="", help="demo access token; appended as ?k= so the same checks can run against a gated deployment")
     parser.add_argument("--chrome", default=shutil.which("google-chrome") or shutil.which("chromium") or "")
     parser.add_argument("--screenshots", default="", help="copy the four canonical shots into this folder")
+    parser.add_argument("--widths", default="phone,laptop", help="comma list of phone,laptop to run")
     args = parser.parse_args()
     global TOKEN
     TOKEN = args.token.strip()
@@ -303,8 +308,10 @@ def main() -> int:
                 break
             except Exception:
                 time.sleep(0.25)
+        wanted = {w.strip() for w in args.widths.split(",") if w.strip()}
         for width, height, label in ((390, 844, "phone"), (1280, 800, "laptop")):
-            run(width, height, label)
+            if label in wanted:
+                run(width, height, label)
     finally:
         chrome.terminate()
 

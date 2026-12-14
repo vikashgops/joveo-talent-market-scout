@@ -170,12 +170,15 @@ function renderMode(health) {
     : noModel ? "Live postings, stub model"
     : noJobs ? "Live model, recorded postings"
     : "Everything live";
+  const fixed = noModel && noJobs ? "the prose and the postings are fixed"
+    : noModel ? "the postings are live and the prose is a fixed stub"
+    : "the prose comes from the live model and the postings are recorded";
   $("mode-card").innerHTML = `
     <p class="eyebrow">What you are looking at</p>
     <h2>${title}</h2>
     <p class="hint">Right now ${parts.join(" and ")}. The graph, the statistics, the validator and the
-    brief are the real ones: only the prose and the postings are fixed, which is why every number still
-    traces back to a posting you can open.</p>
+    brief are the real ones: ${fixed}, which is why every number still traces back to a posting you can
+    open.</p>
     <p class="hint">With a model key and a jobs key the same code runs live, and the header badge and
     each brief's run notes say which mode produced it.</p>`;
 }
