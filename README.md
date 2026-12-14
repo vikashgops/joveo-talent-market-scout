@@ -3,7 +3,23 @@
 **Live: https://joveo-talent-scout-lovat.vercel.app** (no keys configured, so it runs on the
 deterministic stub and the recorded fixture dataset, and says so on screen)
 
-Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with a human-in-the-loop pause, a real jobs API behind a LangChain tool, and numbers that are computed rather than generated.
+Turns a hiring request ("Data Analyst, Bengaluru") into an evidence-backed market brief: how many postings are open, what they pay, which skills employers ask for, and how hard the role will be to fill. Built as an explicit LangGraph graph with two human-in-the-loop pauses, a jobs API behind a LangChain tool, BM25 retrieval over the postings, and numbers that are computed rather than generated.
+
+## In two minutes
+
+**What it is.** A LangGraph agent with a human-in-the-loop pause before it fetches anything, a real tool call for postings, retrieval over what it fetched, and a brief whose every number is computed in Python and checked by a validator before the model's prose reaches the page. It runs with no keys at all: a deterministic stub model and a recorded fixture dataset, both labelled on screen and in the brief.
+
+**Where the numbers come from.** Each row is produced by the command beside it, on this machine, today.
+
+| Check | Result | Reproduce |
+| --- | --- | --- |
+| Unit and integration tests | **96 passed** | `python -m pytest tests -q` |
+| Behavioural evals (7 scenarios) | **7/7 cases, 26 assertions** | `python evals/run_evals.py` |
+| Browser click-through, 390px and 1280px | **42 checks, 0 failures** | `python scripts/ui_smoke.py` |
+| Retrieval quality | **4/4 assertions** (a term in one posting finds it) | part of the evals run |
+| Live model latency | **not measured** - needs a model key, which I did not have | `docs/performance.md` says so in the row |
+
+**The documents.** `WRITE-UP.md` is the short technical write-up (decisions, tradeoffs, what I would change). `HANDOFF.md` is the state of every piece and what it still needs. `DEPLOY.md` is how the live URL is deployed and what its env vars are. `docs/performance.md` is the measurement table, with unrun rows marked.
 
 ## What it does
 
@@ -43,7 +59,9 @@ START
                         ▼
                   merge_analysis   (deterministic statistics)
                         ▼
-                    write_brief    (model prose + validator)
+                    retrieve       (BM25 top-k over the postings, scored)
+                        ▼
+                    write_brief    (model prose over stats + passages + validator)
                         ▼
                        END
 ```
@@ -134,7 +152,7 @@ python scripts/run_cli.py --request "Engineer, Texas" \
 python -m pytest tests -q
 ```
 
-35 tests, no network and no API key needed:
+96 tests, no network and no API key needed:
 
 - `test_normalize.py` salary shapes (annual, hourly, monthly, LPA, absent), currency detection, annualisation, predicted pay exclusion
 - `test_skills.py` alias merging, counted once per posting, reporting floor
@@ -143,6 +161,13 @@ python -m pytest tests -q
 - `test_routing.py` both conditional edges, including the boundaries
 - `test_graph.py` the pauses and resumes, headless: a clear request never asks a question, an ambiguous one pauses once and resumes on the same thread, an edited plan is honoured, resuming a finished run is a no-op
 - `test_brief_validation.py` a model that claims 900 postings gets its claim dropped and flagged
+- `test_retrieval.py` chunking, BM25 ranking, top-k with scores, and the pgvector branch asking for what it needs
+- `test_retrieval_pg.py` the pgvector schema, the idempotent upsert and the cosine search, against a stub connection and a fake embedder
+- `test_security.py` the token gate and the rate limiter: no token, wrong token, right token, the fourth call in a minute
+- `test_store.py`, `test_persistence.py` the runs table and the SQLite checkpointer, including a pause that survives a restart
+- `test_cost_routing.py` the cheap model answers, the cheap model fails validation and escalates, and the split is counted
+- `test_mcp_tools.py` the MCP tool returns the same shape as the graph's own tool, with the same caps
+- `test_config.py`, `test_live_path_contract.py` a bad setting stops startup by name, and the live path sends the model what it needs
 
 ## Evals
 
@@ -176,6 +201,27 @@ Every number in the brief has a written rule behind it.
 - **Skills.** Canonical name plus aliases (Postgres/PostgreSQL/psql), counted once per posting, shown at 3+ postings, variants listed so the merge is auditable.
 - **Confidence.** Assigned in code: High at 15+ supporting postings and 50%+ of the pool, Medium at 5+, Low below that.
 - **Outlook.** A written rule over posting volume, employer concentration and disclosure share, not a model's opinion.
+
+## What I would do next
+
+In the order I would actually do it.
+
+1. **Run it against a live model and a live Adzuna key, and put the real latency and token numbers in `docs/performance.md`.** Everything in that table is marked unrun for exactly one reason: I did not have keys, and I was not willing to print a number I had not measured. This is a half-day, and it is the first thing.
+2. **Replace the memory checkpointer with Postgres in the deployment.** The graph code does not change; the pause stops being tied to one serverless instance, which is the honest weak point of the live URL today.
+3. **Embeddings retrieval live, measured on 200 postings.** The interface and the pgvector SQL are written and unit-tested; what is missing is a key and a database, and a row in the evals that compares BM25 against embeddings on the same queries.
+4. **An MCP server with a second tool** (`get_posting`, so an agent can read one posting in full) and a small client example, because the point of the MCP surface is that another agent can use this without my UI.
+5. **A `Store` for preferences** so currency and location carry across runs, which is the difference between a demo and something a recruiter uses twice.
+6. **Ship it somewhere with a real database and a queue** (Fly.io or a small AWS ECS service with Postgres and Neon), so concurrency caps are real rather than per-instance.
+
+## What is not built, and is not claimed
+
+Named so a reviewer does not have to find out the hard way:
+
+- **No AWS or GCP deployment.** It runs on Vercel. A container deploy with Postgres is item 6 above, not a thing this repo does.
+- **No Snowflake, Looker or BI integration.** The brief mentions a data stack; nothing here writes to a warehouse or a dashboard. The brief's numbers are computed in Python and rendered as HTML and Markdown.
+- **No OAuth or third-party account integrations.** The only auth is a shared demo token in front of the endpoints that spend work.
+- **The live URL runs on the stub.** No model key and no jobs key are configured there, so a reviewer sees the deterministic path over fixtures, labelled as such. That is a deliberate choice so the link works for anyone.
+- **pgvector is prepared, not live.** Schema, upsert and search are written and tested against a stub connection; no database has run them yet.
 
 ## Known limitations
 
